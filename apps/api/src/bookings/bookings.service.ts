@@ -9,6 +9,7 @@ export class BookingsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(userId: string, dto: CreateBookingDto, idempotencyKey: string) {
+    await this.expirePending();
     try {
       return await this.prisma.$transaction(async (tx) => {
         const existing = await tx.booking.findUnique({
@@ -66,6 +67,7 @@ export class BookingsService {
   }
 
   async listMine(userId: string) {
+    await this.expirePending();
     const bookings = await this.prisma.booking.findMany({
       where: { userId }, orderBy: { createdAt: 'desc' }, take: 100,
       include: { items: { include: { listing: { select: { title: true, business: { select: { displayName: true, city: { select: { name: true } } } }, category: { select: { name: true } } } } } } },
