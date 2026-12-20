@@ -7,12 +7,13 @@ export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
 
   @Get('categories')
-  getCategories() {
-    return this.catalog.getCategories();
+  getCategories() { return this.catalog.getCategories(); }
+
+  @Get('cities')
+  getCities(@Query('q') q?: string, @Query('country') country?: string) {
+    return this.catalog.getCities(q, country);
   }
 
   @Get('listings')
-  getListings(@Query() query: ListingsQueryDto) {
-    return this.catalog.getListings(query);
-  }
+  getListings(@Query() query: ListingsQueryDto) { return this.catalog.getListings(query); }
 }
