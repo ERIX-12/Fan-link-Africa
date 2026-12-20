@@ -1,0 +1,2 @@
+import {MemberWorkspace,Empty} from '@/components/workspaces';
+export default function Page(){return <MemberWorkspace kind='supporter' active='Saved' title='Saved experiences' description='Keep track of places and experiences you want to come back to.'><Empty title='Make a shortlist for your next adventure' body='Saved listings will appear here when supporter accounts and favourites are connected to the marketplace.' action='Discover places' href='/discover'/></MemberWorkspace>}
