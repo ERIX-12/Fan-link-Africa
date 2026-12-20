@@ -36,7 +36,7 @@ A multi-country supporter services marketplace, beginning in Uganda and designed
 5. Run `pnpm db:generate` and `pnpm db:migrate`.
 6. Run `pnpm dev`.
 
-The app/API workspace manifests are intentionally marked as the first implementation scaffold. The initial database model and documentation are provided; complete application modules and automated tests are subsequent build gates.
+The repository currently contains a NestJS API foundation, public catalog read endpoints, a responsive Next.js landing page, an initial Prisma model and engineering documentation. Authentication, provider workflows, inventory, booking, payments, finance and operational controls remain in active development. See `BUILD_STATUS.md` for verified progress and release gates.
 
 ## Non-negotiable production gates
 - Signed and replay-safe payment webhooks.
