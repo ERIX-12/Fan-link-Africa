@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, ListingStatus, BusinessStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ListingsQueryDto } from './dto/listings-query.dto';
@@ -21,6 +21,15 @@ export class CatalogService {
       orderBy: [{ country: { name: 'asc' } }, { name: 'asc' }],
       take: 100,
     });
+  }
+
+  async getListing(id: string) {
+    const listing = await this.prisma.listing.findFirst({
+      where: { id, status: ListingStatus.PUBLISHED, business: { status: BusinessStatus.VERIFIED } },
+      select: { id: true, title: true, description: true, currency: true, priceMinor: true, category: { select: { slug: true, name: true } }, business: { select: { displayName: true, email: true, phone: true, city: { select: { name: true, timezone: true, country: { select: { iso2: true, name: true } } } } } }, inventory: { select: { availableUnits: true } } },
+    });
+    if (!listing) throw new NotFoundException('Published listing not found');
+    return { ...listing, priceMinor: listing.priceMinor.toString() };
   }
 
   async getListings(query: ListingsQueryDto) {
