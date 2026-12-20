@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
-import { ChangePasswordDto, LoginDto, RegisterDto, UpdateProfileDto } from './auth.dto';
+import { ChangePasswordDto, LoginDto, RegisterDto, UpdateProfileDto, RequestPasswordResetDto, ResetPasswordDto } from './auth.dto';
 import type { Request } from 'express';
 import { AuthGuard } from './auth.guard';
 
@@ -20,6 +20,12 @@ export class AuthController {
   @Patch('profile')
   @UseGuards(AuthGuard)
   updateProfile(@Req() req: Request & { user: { id: string } }, @Body() dto: UpdateProfileDto) { return this.auth.updateProfile(req.user.id, dto); }
+
+  @Post('password/forgot')
+  requestPasswordReset(@Body() dto: RequestPasswordResetDto) { return this.auth.requestPasswordReset(dto.email); }
+
+  @Post('password/reset')
+  resetPassword(@Body() dto: ResetPasswordDto) { return this.auth.resetPassword(dto.token, dto.newPassword); }
 
   @Post('register')
   register(@Body() dto: RegisterDto) {
