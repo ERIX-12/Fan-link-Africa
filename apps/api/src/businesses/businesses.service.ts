@@ -16,7 +16,15 @@ export class BusinessesService {
       const duplicate = await tx.business.findFirst({ where: { legalName: { equals: dto.legalName.trim(), mode: 'insensitive' }, cityId: dto.cityId }, select: { id: true } });
       if (duplicate) throw new ConflictException('A business with this legal name is already registered in this city');
       const business = await tx.business.create({ data: { legalName: dto.legalName.trim(), displayName: dto.displayName.trim(), cityId: dto.cityId, email: dto.email?.trim().toLowerCase(), phone: dto.phone?.trim(), status: BusinessStatus.PENDING_VERIFICATION, members: { create: { userId, role: 'OWNER' } } }, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { id: true, name: true, country: { select: { name: true, iso2: true } } } }, createdAt: true } });
-      if (user.role === UserRole.SUPPORTER) await tx.user.update({ where: { id: userId }, data: { role: UserRole.BUSINESS_OWNER } });
+      // A supporter who applies to become a business owner moves into the
+      // business onboarding queue. Admin activation is required before the
+      // account can sign in again; business verification remains a separate gate.
+      if (user.role === UserRole.SUPPORTER) {
+        await tx.user.update({
+          where: { id: userId },
+          data: { role: UserRole.BUSINESS_OWNER, status: AccountStatus.PENDING },
+        });
+      }
       await tx.auditLog.create({ data: { actorId: userId, action: 'BUSINESS_SUBMITTED_FOR_VERIFICATION', entityType: 'Business', entityId: business.id, metadata: { status: business.status } } });
       return business;
     });
