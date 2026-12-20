@@ -18,6 +18,12 @@
 - Added shared workspace components and responsive desktop sidebar/mobile horizontal navigation, compact metric cards, empty states and table layouts.
 - These are honest UI shells: no fabricated customer, booking, finance or performance data. Provider APIs, document verification, listing CRUD, inventory, admin queue integration and partner campaign APIs remain unimplemented.
 
+### Additional supporter and corporate partner screens
+- Added `/dashboard/bookings`, `/dashboard/saved` and `/dashboard/profile` using the shared responsive member workspace.
+- Added `/partners/portal`, `/partners/campaigns` and `/partners/reports` for corporate partner operations.
+- Updated `/dashboard` to use the supporter workspace navigation and clear setup state.
+- All new screens avoid fabricated customer, booking, finance or campaign metrics; they display explicit empty/pending states until their APIs exist.
+
 ### API and data foundation
 - NestJS API with global request validation, Helmet security headers and a global rate limit.
 - Prisma/PostgreSQL schema and an initial SQL migration.
