@@ -1,31 +1,47 @@
 # Build status — 20 December 2026
 
-## Implemented in the repository
-- Monorepo workspace and package manifests.
-- PostgreSQL/Prisma starting domain schema for users, businesses, listings, bookings, payments, ledger and audit logs.
-- Docker Compose services for PostgreSQL and Redis.
-- NestJS API bootstrap with liveness and PostgreSQL readiness endpoints.
-- Public catalog read endpoints for categories and published listings belonging to verified providers.
-- Next.js responsive landing/discovery page foundation.
-- CI workflow with dependency installation, Prisma generation/validation, type checks, tests and production builds.
-- Product, architecture, database, security/compliance, delivery and operations documentation.
+## Verified implementation
 
-## Verification status
-- GitHub Actions was observed failing before dependency installation because pnpm was declared twice (in the workflow and packageManager field). The workflow has been corrected to use the repository-pinned pnpm version.
-- A successful run of the corrected workflow has not yet been observed.
-- Application builds, Prisma validation and automated tests have not yet been executed in a verified environment.
+### Frontend routes
+- `/` — responsive FANLINK AFRICA landing page.
+- `/discover` — catalog search, city/category filters and empty state; reads the public catalog API.
+- `/login` and `/register` — account form screens connected to the authentication endpoints.
+- `/dashboard` — supporter workspace preview; session-aware booking history is not yet enabled.
+- `/business` and `/business/register` — partner information and business-interest submission form.
+- `/admin` — clearly marked operations-console preview; it does not expose admin controls or data.
+- `/help` — help and marketplace-status information.
 
-## Not yet implemented or verified
-- Full supporter account registration, authentication, session security and RBAC.
-- Provider onboarding, document verification, staff roles and admin workflows.
-- Listing creation/editing, media storage, moderation and search indexing.
-- Inventory model, atomic availability holds, booking state machine, cancellations and expiry worker.
-- Payment provider integration, signed/replay-safe webhooks, refunds and reconciliation.
-- Enforced double-entry ledger posting, commission calculation and provider settlements.
-- Subscription billing, advertising campaigns and sponsorship management.
-- Football/travel data integrations using licensed sources.
-- Full UI flows, accessibility audit and responsive device testing.
-- Production Docker images, TLS, secrets management, monitoring, backups and deployment.
-- Uganda legal/compliance sign-off, penetration testing, load testing and disaster-recovery drill.
+### API and data foundation
+- NestJS API with global request validation, Helmet security headers and a global rate limit.
+- Prisma/PostgreSQL schema and an initial SQL migration.
+- Public category/listing reads, limited to published listings from verified businesses.
+- Account registration with scrypt password hashing; new accounts remain pending activation.
+- Login for active accounts and HMAC-signed expiring bearer tokens.
+- Booking endpoint with authenticated active-account checks and serializable transactional inventory decrement.
+- Business-interest submissions persisted in PostgreSQL.
+- Container startup is configured to run `prisma migrate deploy` before starting the API.
 
-This repository is an active engineering foundation, not a production-ready marketplace. Do not accept real bookings or funds until all release gates are implemented and independently verified.
+### Automated verification
+- Prisma schema validation passed.
+- API TypeScript type-check passed.
+- 11 API unit tests passed in the latest local run (authentication guard, catalog, health and booking service).
+- API and Next.js production builds passed locally.
+- GitHub Actions run 47 passed for commit `5b951719a1197bcf3461f277b39061a9e133a202`; a newer authentication-test commit is awaiting its own CI result.
+- Playwright captured 18 screenshots: 9 routes at desktop and mobile viewport sizes. The discovery screenshot uses an empty catalog response so it demonstrates the designed empty state, not live inventory.
+
+## Remaining production release gates
+
+- Add email/phone verification, account activation, secure HttpOnly session handling, password recovery and session revocation.
+- Add role/permission policies and real admin provisioning, business verification/document uploads and provider listing management.
+- Add booking state transitions, expiry/release worker, cancellation/refund rules, idempotency keys and concurrency/integration tests against PostgreSQL.
+- Implement a licensed payment-provider adapter, signed/replay-safe webhooks, refunds and reconciliation.
+- Enforce immutable balanced double-entry ledger posting, commission calculation, provider settlement and payout controls.
+- Add subscription billing, sponsorship/ad management, notifications and licensed football-data integrations.
+- Add privacy consent/retention/data-subject workflows, legal review and provider licensing checks for Uganda and future markets.
+- Add object storage, monitoring, alerting, encrypted off-host backups and a tested restore procedure.
+- Configure a real domain and TLS, production secrets, firewall rules and staging/production environments.
+- Run Docker image/Compose validation, end-to-end tests, accessibility review, security scanning, penetration testing, load testing and disaster-recovery drills.
+
+## Deployment status
+
+No production deployment has been performed. The available build sandbox does not have Docker or Nginx installed, and no live PostgreSQL instance, domain, production secrets or payment-provider credentials have been configured. The current repository is an active development build, not a production-ready marketplace. Do not accept real bookings or funds until the release gates above are closed and verified.
