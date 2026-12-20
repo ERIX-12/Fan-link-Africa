@@ -1,13 +1,17 @@
 import { Body, Controller, Get, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
-import { LoginDto, RegisterDto, UpdateProfileDto } from './auth.dto';
+import { ChangePasswordDto, LoginDto, RegisterDto, UpdateProfileDto } from './auth.dto';
 import type { Request } from 'express';
 import { AuthGuard } from './auth.guard';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
+
+  @Patch('password')
+  @UseGuards(AuthGuard)
+  changePassword(@Req() req: Request & { user: { id: string } }, @Body() dto: ChangePasswordDto) { return this.auth.changePassword(req.user.id,dto.currentPassword,dto.newPassword); }
 
   @Get('me')
   @UseGuards(AuthGuard)
