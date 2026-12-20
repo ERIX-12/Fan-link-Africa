@@ -20,7 +20,7 @@ A supporter-services marketplace starting in Uganda and designed for East Africa
 | `/` | Marketplace landing page | Built |
 | `/discover` | Search published catalog listings | Built; empty state until verified listings exist |
 | `/login`, `/register` | Supporter account forms | Connected to initial API; activation workflow pending |
-| `/dashboard` | Supporter workspace | UI preview; session and booking history pending |
+| `/dashboard` | Supporter workspace | Responsive account overview; session and booking data pending |
 | `/business` | Business partner overview | Built; links to provider workspace |
 | `/business/register` | Business interest submission | Connected to persisted API endpoint |
 | `/admin` | Operations overview | Responsive workspace shell; live queue data pending |
@@ -28,6 +28,8 @@ A supporter-services marketplace starting in Uganda and designed for East Africa
 | `/business/portal`, `/business/listings`, `/business/bookings`, `/business/availability`, `/business/insights` | Provider workspace | Responsive screens; provider APIs pending |
 | `/admin/businesses`, `/admin/listings`, `/admin/users`, `/admin/finance`, `/admin/support` | Operations work queues | Responsive screens; live admin data pending |
 | `/partners` | Corporate partner information | Built; campaign management pending |
+| `/dashboard/bookings`, `/dashboard/saved`, `/dashboard/profile` | Supporter account sections | Responsive screens; account APIs pending |
+| `/partners/portal`, `/partners/campaigns`, `/partners/reports` | Corporate partner workspace | Responsive screens; partner APIs pending |
 
 ## API endpoints currently implemented
 
