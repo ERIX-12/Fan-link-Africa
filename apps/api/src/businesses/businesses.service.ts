@@ -1,10 +1,12 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { AccountStatus, UserRole } from '@prisma/client';
+import { AccountStatus, BusinessStatus, ListingStatus, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateBusinessDto } from './businesses.dto';
+import { CreateBusinessDto, CreateListingDto } from './businesses.dto';
+
 @Injectable()
 export class BusinessesService {
   constructor(private readonly prisma: PrismaService) {}
+
   async create(userId: string, dto: CreateBusinessDto) {
     return this.prisma.$transaction(async (tx) => {
       const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true, status: true, role: true } });
@@ -13,18 +15,44 @@ export class BusinessesService {
       if (!city) throw new NotFoundException('Selected city was not found');
       const duplicate = await tx.business.findFirst({ where: { legalName: { equals: dto.legalName.trim(), mode: 'insensitive' }, cityId: dto.cityId }, select: { id: true } });
       if (duplicate) throw new ConflictException('A business with this legal name is already registered in this city');
-      const business = await tx.business.create({ data: { legalName: dto.legalName.trim(), displayName: dto.displayName.trim(), cityId: dto.cityId, email: dto.email?.trim().toLowerCase(), phone: dto.phone?.trim(), status: 'PENDING_VERIFICATION', members: { create: { userId, role: 'OWNER' } } }, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { id: true, name: true, country: { select: { name: true, iso2: true } } } }, createdAt: true } });
+      const business = await tx.business.create({ data: { legalName: dto.legalName.trim(), displayName: dto.displayName.trim(), cityId: dto.cityId, email: dto.email?.trim().toLowerCase(), phone: dto.phone?.trim(), status: BusinessStatus.PENDING_VERIFICATION, members: { create: { userId, role: 'OWNER' } } }, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { id: true, name: true, country: { select: { name: true, iso2: true } } } }, createdAt: true } });
       if (user.role === UserRole.SUPPORTER) await tx.user.update({ where: { id: userId }, data: { role: UserRole.BUSINESS_OWNER } });
       await tx.auditLog.create({ data: { actorId: userId, action: 'BUSINESS_SUBMITTED_FOR_VERIFICATION', entityType: 'Business', entityId: business.id, metadata: { status: business.status } } });
       return business;
     });
   }
+
   listMine(userId: string) {
     return this.prisma.business.findMany({ where: { members: { some: { userId } } }, orderBy: { createdAt: 'desc' }, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { name: true, country: { select: { name: true } } } }, createdAt: true, _count: { select: { listings: true } } } });
   }
+
   async getMine(userId: string, businessId: string) {
-    const business = await this.prisma.business.findFirst({ where: { id: businessId, members: { some: { userId } } }, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { id: true, name: true, country: { select: { name: true } } } }, createdAt: true, updatedAt: true, listings: { orderBy: { createdAt: 'desc' }, select: { id: true, title: true, status: true, currency: true, priceMinor: true } } } });
+    const business = await this.prisma.business.findFirst({ where: { id: businessId, members: { some: { userId } } }, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { id: true, name: true, country: { select: { name: true } } } }, createdAt: true, updatedAt: true, listings: { orderBy: { createdAt: 'desc' }, select: { id: true, title: true, description: true, status: true, currency: true, priceMinor: true, inventory: { select: { availableUnits: true } } } } } });
     if (!business) throw new NotFoundException('Business not found');
-    return business;
+    return { ...business, listings: business.listings.map((item) => ({ ...item, priceMinor: item.priceMinor.toString() })) };
+  }
+
+  async createListing(userId: string, businessId: string, dto: CreateListingDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const business = await tx.business.findFirst({ where: { id: businessId, members: { some: { userId, role: 'OWNER' } } }, select: { id: true, status: true } });
+      if (!business) throw new NotFoundException('Business not found');
+      if (business.status !== BusinessStatus.VERIFIED) throw new ForbiddenException('Business verification is required before creating listings');
+      const category = await tx.category.findUnique({ where: { id: dto.categoryId }, select: { id: true } });
+      if (!category) throw new NotFoundException('Category not found');
+      const listing = await tx.listing.create({ data: { businessId, categoryId: dto.categoryId, title: dto.title.trim(), description: dto.description?.trim(), currency: dto.currency.toUpperCase(), priceMinor: BigInt(dto.priceMinor), status: ListingStatus.DRAFT, inventory: { create: { availableUnits: dto.availableUnits } } }, select: { id: true, title: true, description: true, status: true, currency: true, priceMinor: true, inventory: { select: { availableUnits: true } } } });
+      await tx.auditLog.create({ data: { actorId: userId, action: 'LISTING_CREATED', entityType: 'Listing', entityId: listing.id, metadata: { businessId, status: listing.status } } });
+      return { ...listing, priceMinor: listing.priceMinor.toString() };
+    });
+  }
+
+  async updateInventory(userId: string, businessId: string, listingId: string, availableUnits: number) {
+    return this.prisma.$transaction(async (tx) => {
+      const listing = await tx.listing.findFirst({ where: { id: listingId, businessId, business: { members: { some: { userId, role: 'OWNER' } } } }, select: { id: true, business: { select: { status: true } } } });
+      if (!listing) throw new NotFoundException('Listing not found');
+      if (listing.business.status !== BusinessStatus.VERIFIED) throw new ForbiddenException('Only verified businesses can manage inventory');
+      const inventory = await tx.listingInventory.upsert({ where: { listingId }, create: { listingId, availableUnits }, update: { availableUnits }, select: { listingId: true, availableUnits: true, updatedAt: true } });
+      await tx.auditLog.create({ data: { actorId: userId, action: 'LISTING_INVENTORY_UPDATED', entityType: 'Listing', entityId: listingId, metadata: { availableUnits } } });
+      return inventory;
+    });
   }
 }
