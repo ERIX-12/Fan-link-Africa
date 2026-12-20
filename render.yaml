@@ -7,7 +7,7 @@ services:
     branch: main
     rootDir: .
     buildCommand: pnpm install && pnpm --filter @fanlink/api build
-    startCommand: pnpm --filter @fanlink/api start
+    startCommand: pnpm --filter @fanlink/api prisma:migrate:deploy && pnpm --filter @fanlink/api start
     healthCheckPath: /api/health/ready
     autoDeploy: true
     envVars:

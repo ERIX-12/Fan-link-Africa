@@ -5,7 +5,7 @@ import { AuthGuard } from '../auth/auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { AdminService } from './admin.service';
-import { UpdateBusinessLeadStatusDto, UpdateBusinessStatusDto, UpdateListingStatusDto, UpdatePartnerCampaignStatusDto, UpdateSupportTicketStatusDto } from './admin.dto';
+import { UpdateBusinessLeadStatusDto, UpdateBusinessStatusDto, UpdateListingStatusDto, UpdatePartnerCampaignStatusDto, UpdateSupportTicketStatusDto, ActivateBusinessSubscriptionDto } from './admin.dto';
 type AuthenticatedRequest = Request & { user: { id: string; role: string } };
 @Controller('admin')
 @UseGuards(AuthGuard, RolesGuard)
@@ -24,6 +24,8 @@ export class AdminController {
  @Patch('listings/:id/status') updateListingStatus(@Param('id', ParseUUIDPipe) id:string, @Body() dto:UpdateListingStatusDto, @Req() req:AuthenticatedRequest) { return this.admin.updateListingStatus(id,dto.status,req.user.id); }
  @Get('business-leads') listBusinessLeads(@Query('status') status?: BusinessLeadStatus) { return this.admin.listBusinessLeads(status); }
  @Patch('business-leads/:id/status') updateBusinessLeadStatus(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateBusinessLeadStatusDto, @Req() req: AuthenticatedRequest) { return this.admin.updateBusinessLeadStatus(id, dto.status, req.user.id); }
+ @Get('business-subscriptions') listBusinessSubscriptions(@Query('status') status?: 'PENDING_REVIEW' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED') { return this.admin.listBusinessSubscriptions(status); }
+ @Patch('business-subscriptions/:id/activate') activateBusinessSubscription(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ActivateBusinessSubscriptionDto, @Req() req: AuthenticatedRequest) { return this.admin.activateBusinessSubscription(id, req.user.id, dto.note); }
  @Get('businesses') listBusinesses(@Query('status') status?: BusinessStatus) { return this.admin.listBusinesses(status); }
  @Patch('businesses/:id/status') updateBusinessStatus(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateBusinessStatusDto, @Req() req: AuthenticatedRequest) { return this.admin.updateBusinessStatus(id, dto.status, req.user.id); }
  @Patch('users/:id/activate') activateUser(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) { return this.admin.activateUser(id, req.user.id); }
