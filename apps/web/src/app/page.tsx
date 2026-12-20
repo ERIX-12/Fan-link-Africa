@@ -1,10 +1,11 @@
 import Link from 'next/link';
 
 const categories = [
-  { title: 'Stay', description: 'Hotels, lodges, apartments and guest houses', icon: '⌂' },
-  { title: 'Move', description: 'Airport transfers, local rides and intercity travel', icon: '↗' },
-  { title: 'Eat', description: 'Restaurants, local food and group dining', icon: '✳' },
-  { title: 'Experience', description: 'Tours, culture, nightlife and supporter activities', icon: '☆' },
+  { title: 'Stay', description: 'Hotels, lodges, apartments and guest houses', icon: '⌂', href: '/stay' },
+  { title: 'Move', description: 'Airport transfers, local rides and intercity travel', icon: '↗', href: '/move' },
+  { title: 'Eat', description: 'Restaurants, local food and group dining', icon: '✳', href: '/eat' },
+  { title: 'Experience', description: 'Tours, culture, nightlife and supporter activities', icon: '☆', href: '/experience' },
+  { title: 'Shop', description: 'Fashion, gifts, electronics, groceries and local stores', icon: '◇', href: '/shop' },
 ];
 
 export default function HomePage() {
@@ -23,7 +24,7 @@ export default function HomePage() {
         <div className="hero-copy">
           <p className="eyebrow">THE SUPPORTER EXPERIENCE, CONNECTED</p>
           <h1>Your match.<br /><em>Your city.</em><br />Your experience.</h1>
-          <p className="intro">Find trusted places to stay, move, eat and explore — all in one place. Starting in Uganda. Built for East Africa.</p>
+          <p className="intro">Find trusted places to stay, move, eat, shop and explore — all in one place. Starting in Uganda. Built for East Africa.</p>
           <div className="hero-actions">
             <Link className="primary-button" href="/discover">Explore experiences <span>→</span></Link>
             <Link className="text-link" href="/business/register">List your business</Link>
@@ -44,12 +45,12 @@ export default function HomePage() {
         </div>
         <div className="category-grid">
           {categories.map((item) => (
-            <article className="category-card" key={item.title}>
+            <Link className="category-card" key={item.title} href={item.href}>
               <div className="category-icon">{item.icon}</div>
               <h3>{item.title}</h3>
               <p>{item.description}</p>
               <span className="card-arrow">↗</span>
-            </article>
+            </Link>
           ))}
         </div>
       </section>
