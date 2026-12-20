@@ -32,6 +32,15 @@ export class BusinessesService {
     return { ...business, listings: business.listings.map((item) => ({ ...item, priceMinor: item.priceMinor.toString() })) };
   }
 
+  async listBookings(userId: string, businessId: string) {
+    const membership = await this.prisma.businessMember.findFirst({ where: { businessId, userId }, select: { businessId: true } });
+    if (!membership) throw new NotFoundException('Business not found');
+    const rows = await this.prisma.booking.findMany({ where: { items: { some: { listing: { businessId } } } }, orderBy: { createdAt: 'desc' }, take: 200,
+      include: { user: { select: { email: true, profile: { select: { fullName: true } } } }, items: { where: { listing: { businessId } }, include: { listing: { select: { title: true } } } } },
+    });
+    return rows.map(row => ({ ...row, subtotalMinor: row.subtotalMinor.toString(), totalMinor: row.totalMinor.toString(), items: row.items.map(item => ({ ...item, unitPriceMinor: item.unitPriceMinor.toString(), lineTotalMinor: item.lineTotalMinor.toString() })) }));
+  }
+
   async createListing(userId: string, businessId: string, dto: CreateListingDto) {
     return this.prisma.$transaction(async (tx) => {
       const business = await tx.business.findFirst({ where: { id: businessId, members: { some: { userId, role: 'OWNER' } } }, select: { id: true, status: true } });
