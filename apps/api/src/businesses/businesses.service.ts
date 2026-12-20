@@ -7,6 +7,24 @@ import { CreateBusinessDto, CreateListingDto } from './businesses.dto';
 export class BusinessesService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async createPublicApplication(dto: CreateBusinessDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const plan = await tx.subscriptionPlan.findFirst({ where: { code: dto.planCode, isActive: true }, select: { id: true, code: true, name: true, priceMinor: true, currency: true } });
+      if (!plan) throw new NotFoundException('Selected subscription plan is unavailable');
+      const city = await tx.city.findUnique({ where: { id: dto.cityId }, select: { id: true } });
+      if (!city) throw new NotFoundException('Selected city was not found');
+      const duplicate = await tx.business.findFirst({ where: { legalName: { equals: dto.legalName.trim(), mode: 'insensitive' }, cityId: dto.cityId }, select: { id: true } });
+      if (duplicate) throw new ConflictException('A business with this legal name is already registered or awaiting review in this city');
+      const business = await tx.business.create({
+        data: { legalName: dto.legalName.trim(), displayName: dto.displayName.trim(), cityId: dto.cityId, email: dto.email?.trim().toLowerCase(), phone: dto.phone?.trim(), status: BusinessStatus.PENDING_VERIFICATION },
+        select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { id: true, name: true, country: { select: { name: true, iso2: true } } } }, createdAt: true },
+      });
+      await tx.businessSubscription.create({ data: { businessId: business.id, planId: plan.id, status: 'PENDING_REVIEW' } });
+      await tx.auditLog.create({ data: { action: 'PUBLIC_BUSINESS_APPLICATION_SUBMITTED', entityType: 'Business', entityId: business.id, metadata: { status: business.status, contactEmail: business.email, planCode: plan.code, source: 'public_application_form' } } });
+      return { ...business, subscription: { planCode: plan.code, planName: plan.name, priceMinor: plan.priceMinor?.toString() ?? null, currency: plan.currency, status: 'PENDING_REVIEW' }, message: 'Application submitted for administrator review. FANLINK AFRICA will contact you using the details provided.' };
+    });
+  }
+
   async create(userId: string, dto: CreateBusinessDto) {
     return this.prisma.$transaction(async (tx) => {
       const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true, status: true, role: true } });
