@@ -1,0 +1,2 @@
+import {MemberWorkspace,Empty} from '@/components/workspaces';
+export default function Page(){return <MemberWorkspace kind='partner' active='Reports' title='Campaign reports' description='Understand campaign delivery and engagement with clear reporting.'><Empty title='Your reports will appear here' body='No estimated reach or sample campaign metrics are displayed. Reporting will be based on measured events after campaigns launch.' action='Partnership information' href='/partners'/></MemberWorkspace>}
