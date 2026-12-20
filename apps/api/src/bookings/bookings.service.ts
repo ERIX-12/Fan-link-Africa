@@ -52,6 +52,19 @@ export class BookingsService {
     }
   }
 
+  async cancel(userId: string, bookingId: string) {
+    return this.prisma.$transaction(async tx => {
+      const booking = await tx.booking.findFirst({ where: { id: bookingId, userId }, include: { items: { select: { listingId: true, quantity: true } } } });
+      if (!booking) throw new NotFoundException('Booking not found');
+      if (booking.status !== BookingStatus.PENDING_PAYMENT) throw new ConflictException('Only unpaid pending reservations can be cancelled');
+      const changed = await tx.booking.updateMany({ where: { id: bookingId, userId, status: BookingStatus.PENDING_PAYMENT }, data: { status: BookingStatus.CANCELLED } });
+      if (changed.count !== 1) throw new ConflictException('Booking status changed. Refresh and try again.');
+      for (const item of booking.items) await tx.listingInventory.update({ where: { listingId: item.listingId }, data: { availableUnits: { increment: item.quantity } } });
+      await tx.auditLog.create({ data: { actorId: userId, action: 'BOOKING_CANCELLED', entityType: 'Booking', entityId: bookingId, metadata: { reference: booking.reference } } });
+      return { id: booking.id, reference: booking.reference, status: BookingStatus.CANCELLED };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }
+
   async listMine(userId: string) {
     const bookings = await this.prisma.booking.findMany({
       where: { userId }, orderBy: { createdAt: 'desc' }, take: 100,
