@@ -9,13 +9,13 @@ async function bootstrap(): Promise<void> {
   app.setGlobalPrefix('api');
   app.use(helmet());
   app.enableShutdownHooks();
-  app.useGlobalPipes(new ValidationPipe({
-    whitelist: true,
-    forbidNonWhitelisted: true,
-    transform: true,
-  }));
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  const allowedOrigins = (process.env.PUBLIC_APP_URL ?? 'http://localhost:3000').split(',').map((origin) => origin.trim()).filter(Boolean);
   app.enableCors({
-    origin: process.env.PUBLIC_APP_URL ?? 'http://localhost:3000',
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      return callback(new Error('Origin is not allowed by CORS'));
+    },
     credentials: true,
   });
   const port = Number(process.env.API_PORT ?? 4000);
