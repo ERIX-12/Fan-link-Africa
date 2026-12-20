@@ -1,0 +1,2 @@
+import {Workspace,Empty} from '@/components/workspaces';
+export default function Page(){return <Workspace kind='business' active='Availability' eyebrow='CAPACITY & SCHEDULING' title='Availability' description='Keep availability accurate so customers can book with confidence.'><Empty title='Your availability calendar is waiting' body='After verification and listing setup, you will be able to manage dates, capacity, blackout periods and inventory.' action='Review business setup'/></Workspace>}
