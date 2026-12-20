@@ -53,6 +53,11 @@ enum SubscriptionInterval {
   MONTHLY
   ANNUAL
 }
+enum SubscriptionTier {
+  STARTER
+  GROWTH
+  PREMIUM
+}
 enum PaymentStatus {
   INITIATED
   PENDING
@@ -164,6 +169,7 @@ model SubscriptionPlan {
   id          String @id @default(uuid()) @db.Uuid
   code        String @unique
   name        String
+  tier        SubscriptionTier
   interval    SubscriptionInterval
   priceMinor  BigInt?
   currency    String @default("UGX") @db.Char(3)
