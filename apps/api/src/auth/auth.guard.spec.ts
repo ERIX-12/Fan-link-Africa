@@ -39,7 +39,9 @@ describe('AuthGuard', () => {
   });
 
   it('rejects a token with an invalid signature', async () => {
-    const c = context(`${token().slice(0, -1)}x`);
+    const [header, payload, signature] = token().split('.');
+    const changedSignature = `${signature[0] === 'A' ? 'B' : 'A'}${signature.slice(1)}`;
+    const c = context(`${header}.${payload}.${changedSignature}`);
     await expect(guard.canActivate(c.context)).rejects.toBeInstanceOf(UnauthorizedException);
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
   });
