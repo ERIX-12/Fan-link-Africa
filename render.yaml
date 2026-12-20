@@ -2,7 +2,7 @@ services:
   - type: web
     name: fanlink-africa-api
     runtime: node
-    plan: starter
+    plan: free
     region: frankfurt
     branch: main
     rootDir: .
@@ -24,7 +24,7 @@ services:
   - type: web
     name: fanlink-africa
     runtime: node
-    plan: starter
+    plan: free
     region: frankfurt
     branch: main
     rootDir: .
