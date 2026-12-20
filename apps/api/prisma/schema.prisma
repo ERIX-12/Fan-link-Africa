@@ -59,8 +59,7 @@ enum BusinessLeadStatus {
   QUALIFIED
   DECLINED
 }
-enum PartnerCampaignStatus { DRAFT SUBMITTED APPROVED ACTIVE COMPLETED REJECTED }
-enum SupportTicketStatus { NEW IN_PROGRESS RESOLVED CLOSED }
+enum PartnerCampaignStatus {\n  DRAFT\n  SUBMITTED\n  APPROVED\n  ACTIVE\n  COMPLETED\n  REJECTED\n}\nenum SupportTicketStatus {\n  NEW\n  IN_PROGRESS\n  RESOLVED\n  CLOSED\n}
 enum LedgerEntrySide {
   DEBIT
   CREDIT
