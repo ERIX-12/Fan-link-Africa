@@ -1,0 +1,30 @@
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { AccountStatus, UserRole } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateBusinessDto } from './businesses.dto';
+@Injectable()
+export class BusinessesService {
+  constructor(private readonly prisma: PrismaService) {}
+  async create(userId: string, dto: CreateBusinessDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true, status: true, role: true } });
+      if (!user || user.status !== AccountStatus.ACTIVE) throw new ForbiddenException('An active account is required to register a business');
+      const city = await tx.city.findUnique({ where: { id: dto.cityId }, select: { id: true } });
+      if (!city) throw new NotFoundException('Selected city was not found');
+      const duplicate = await tx.business.findFirst({ where: { legalName: { equals: dto.legalName.trim(), mode: 'insensitive' }, cityId: dto.cityId }, select: { id: true } });
+      if (duplicate) throw new ConflictException('A business with this legal name is already registered in this city');
+      const business = await tx.business.create({ data: { legalName: dto.legalName.trim(), displayName: dto.displayName.trim(), cityId: dto.cityId, email: dto.email?.trim().toLowerCase(), phone: dto.phone?.trim(), status: 'PENDING_VERIFICATION', members: { create: { userId, role: 'OWNER' } } }, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { id: true, name: true, country: { select: { name: true, iso2: true } } } }, createdAt: true } });
+      if (user.role === UserRole.SUPPORTER) await tx.user.update({ where: { id: userId }, data: { role: UserRole.BUSINESS_OWNER } });
+      await tx.auditLog.create({ data: { actorId: userId, action: 'BUSINESS_SUBMITTED_FOR_VERIFICATION', entityType: 'Business', entityId: business.id, metadata: { status: business.status } } });
+      return business;
+    });
+  }
+  listMine(userId: string) {
+    return this.prisma.business.findMany({ where: { members: { some: { userId } } }, orderBy: { createdAt: 'desc' }, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { name: true, country: { select: { name: true } } } }, createdAt: true, _count: { select: { listings: true } } } });
+  }
+  async getMine(userId: string, businessId: string) {
+    const business = await this.prisma.business.findFirst({ where: { id: businessId, members: { some: { userId } } }, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { id: true, name: true, country: { select: { name: true } } } }, createdAt: true, updatedAt: true, listings: { orderBy: { createdAt: 'desc' }, select: { id: true, title: true, status: true, currency: true, priceMinor: true } } } });
+    if (!business) throw new NotFoundException('Business not found');
+    return business;
+  }
+}
