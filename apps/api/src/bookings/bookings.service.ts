@@ -52,6 +52,14 @@ export class BookingsService {
     }
   }
 
+  async listMine(userId: string) {
+    const bookings = await this.prisma.booking.findMany({
+      where: { userId }, orderBy: { createdAt: 'desc' }, take: 100,
+      include: { items: { include: { listing: { select: { title: true, business: { select: { displayName: true, city: { select: { name: true } } } }, category: { select: { name: true } } } } } } },
+    });
+    return bookings.map((booking) => ({ ...booking, subtotalMinor: booking.subtotalMinor.toString(), totalMinor: booking.totalMinor.toString(), items: booking.items.map((item) => ({ ...item, unitPriceMinor: item.unitPriceMinor.toString(), lineTotalMinor: item.lineTotalMinor.toString() })) }));
+  }
+
   async expirePending(now = new Date()) {
     try {
       return await this.prisma.$transaction(async (tx) => {
