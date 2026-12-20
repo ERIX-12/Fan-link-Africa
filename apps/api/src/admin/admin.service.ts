@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { AccountStatus, BusinessLeadStatus, BusinessStatus, ListingStatus } from '@prisma/client';
+import { AccountStatus, BusinessLeadStatus, BusinessStatus, ListingStatus, SupportTicketStatus } from '@prisma/client';
 import { BookingsService } from '../bookings/bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
 @Injectable()
@@ -21,6 +21,8 @@ export class AdminService {
   ]);
   return { accounts: accounts.map(a=>{const debit=grouped.find(g=>g.accountId===a.id&&g.side==='DEBIT')?._sum.amountMinor??0n;const credit=grouped.find(g=>g.accountId===a.id&&g.side==='CREDIT')?._sum.amountMinor??0n;return {...a,debitMinor:debit.toString(),creditMinor:credit.toString(),netMinor:(credit-debit).toString()};}), transactions:transactions.map(t=>({...t,entries:t.entries.map(e=>({...e,amountMinor:e.amountMinor.toString()}))})) };
  }
+ listSupportTickets(status?:SupportTicketStatus) { return this.prisma.supportTicket.findMany({where:status?{status}:{},orderBy:{createdAt:'desc'},take:200,select:{id:true,name:true,email:true,subject:true,message:true,status:true,createdAt:true,updatedAt:true}}); }
+ async updateSupportTicket(id:string,status:SupportTicketStatus,actorId:string) { return this.prisma.$transaction(async tx=>{const current=await tx.supportTicket.findUnique({where:{id},select:{id:true,status:true}});if(!current)throw new NotFoundException('Support ticket not found');const updated=await tx.supportTicket.update({where:{id},data:{status}});await tx.auditLog.create({data:{actorId,action:'SUPPORT_TICKET_STATUS_UPDATED',entityType:'SupportTicket',entityId:id,metadata:{from:current.status,to:status}}});return updated;}); }
  listAudit() { return this.prisma.auditLog.findMany({orderBy:{createdAt:'desc'},take:200,select:{id:true,action:true,entityType:true,entityId:true,metadata:true,createdAt:true,actorId:true}}); }
  listUsers() { return this.prisma.user.findMany({ orderBy:{createdAt:'desc'}, take:200, select:{id:true,email:true,phone:true,role:true,status:true,createdAt:true,profile:{select:{fullName:true}}} }); }
  listListings(status?: ListingStatus) { return this.prisma.listing.findMany({ where: status ? {status} : {}, orderBy:{createdAt:'desc'}, take:200, select:{id:true,title:true,description:true,status:true,currency:true,priceMinor:true,createdAt:true,category:{select:{name:true}},business:{select:{id:true,displayName:true,status:true,city:{select:{name:true}}}},inventory:{select:{availableUnits:true}}} }).then(rows=>rows.map(row=>({...row,priceMinor:row.priceMinor.toString()}))); }
