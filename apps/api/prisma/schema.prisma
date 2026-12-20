@@ -76,6 +76,7 @@ model User {
   profile      UserProfile?
   memberships  BusinessMember[]
   bookings     Booking[]
+  favorites    Favorite[]
 }
 
 model UserProfile {
@@ -153,6 +154,7 @@ model Listing {
   category     Category      @relation(fields: [categoryId], references: [id])
   bookingItems BookingItem[]
   inventory    ListingInventory?
+  favorites    Favorite[]
   @@index([status, categoryId])
   @@index([businessId, status])
 }
@@ -193,6 +195,16 @@ model BookingItem {
   lineTotalMinor BigInt
   booking        Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   listing        Listing @relation(fields: [listingId], references: [id])
+}
+
+model Favorite {
+  userId    String   @db.Uuid
+  listingId String   @db.Uuid
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  @@id([userId, listingId])
+  @@index([userId, createdAt])
 }
 
 model Payment {
