@@ -41,7 +41,7 @@ export class AdminService {
    orderBy: { createdAt: 'asc' },
    take: 200,
    include: { plan: true, business: { select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { name: true } }, members: { where: { role: 'OWNER' }, select: { user: { select: { id: true, email: true, status: true } } } } } } },
-  });
+  }).then(rows => rows.map(row => ({ ...row, plan: { ...row.plan, priceMinor: row.plan.priceMinor?.toString() ?? null } })));
  }
  async activateBusinessSubscription(id: string, actorId: string, note: string) {
   return this.prisma.$transaction(async tx => {
