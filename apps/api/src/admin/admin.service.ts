@@ -45,16 +45,30 @@ export class AdminService {
  }
  async activateBusinessSubscription(id: string, actorId: string, note: string) {
   return this.prisma.$transaction(async tx => {
-   const current = await tx.businessSubscription.findUnique({ where: { id }, include: { plan: true, business: { select: { id: true, members: { where: { role: 'OWNER' }, select: { userId: true } } } } } });
+   const current = await tx.businessSubscription.findUnique({ where: { id }, include: { plan: true, business: { select: { id: true, status: true } } } });
    if (!current) throw new NotFoundException('Business subscription not found');
    if (!note.trim()) throw new BadRequestException('An activation note is required to record the manual approval');
+   if (current.business.status === BusinessStatus.REJECTED || current.business.status === BusinessStatus.SUSPENDED) {
+    throw new BadRequestException('This business is rejected or suspended and cannot be verified through subscription activation');
+   }
    const now = new Date();
-   const endsAt = new Date(now);
-   if (current.plan.interval === 'MONTHLY') endsAt.setMonth(endsAt.getMonth() + 1);
-   else endsAt.setFullYear(endsAt.getFullYear() + 1);
-   const updated = await tx.businessSubscription.update({ where: { id }, data: { status: 'ACTIVE', startsAt: now, endsAt, activatedBy: actorId, activationNote: note.trim() } });
-   await tx.auditLog.create({ data: { actorId, action: 'BUSINESS_SUBSCRIPTION_MANUALLY_ACTIVATED', entityType: 'BusinessSubscription', entityId: id, metadata: { businessId: current.business.id, planCode: current.plan.code, startsAt: now.toISOString(), endsAt: endsAt.toISOString(), note: note.trim() } } });
-   return updated;
+   const alreadyActive = current.status === 'ACTIVE' && current.startsAt && current.endsAt && current.startsAt <= now && current.endsAt > now;
+   const startsAt = alreadyActive ? current.startsAt! : now;
+   const endsAt = alreadyActive ? current.endsAt! : new Date(now);
+   if (!alreadyActive) {
+    if (current.plan.interval === 'MONTHLY') endsAt.setMonth(endsAt.getMonth() + 1);
+    else endsAt.setFullYear(endsAt.getFullYear() + 1);
+   }
+   const updated = alreadyActive ? current : await tx.businessSubscription.update({
+    where: { id },
+    data: { status: 'ACTIVE', startsAt, endsAt, activatedBy: actorId, activationNote: note.trim() },
+   });
+   if (current.business.status !== BusinessStatus.VERIFIED) {
+    await tx.business.update({ where: { id: current.business.id }, data: { status: BusinessStatus.VERIFIED } });
+    await tx.auditLog.create({ data: { actorId, action: 'BUSINESS_AUTO_VERIFIED_ON_SUBSCRIPTION_ACTIVATION', entityType: 'Business', entityId: current.business.id, metadata: { subscriptionId: id, planCode: current.plan.code, reason: 'approved_subscription_activation' } } });
+   }
+   await tx.auditLog.create({ data: { actorId, action: 'BUSINESS_SUBSCRIPTION_MANUALLY_ACTIVATED', entityType: 'BusinessSubscription', entityId: id, metadata: { businessId: current.business.id, planCode: current.plan.code, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), note: note.trim(), businessAutomaticallyVerified: true } } });
+   return { ...updated, business: { id: current.business.id, status: BusinessStatus.VERIFIED } };
   });
  }
  async expireBookings(actorId: string) { const result = await this.bookings.expirePending(); await this.prisma.auditLog.create({ data: { actorId, action: 'EXPIRED_BOOKING_HOLDS_RELEASED', entityType: 'BookingBatch', entityId: 'expired-holds', metadata: result } }); return result; }
