@@ -1,10 +1,21 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { AccountStatus, BusinessLeadStatus, BusinessStatus } from '@prisma/client';
+import { AccountStatus, BusinessLeadStatus, BusinessStatus, ListingStatus } from '@prisma/client';
 import { BookingsService } from '../bookings/bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
 @Injectable()
 export class AdminService {
  constructor(private readonly prisma: PrismaService, private readonly bookings: BookingsService) {}
+ async overview() {
+  const [users,businesses,pendingBusinesses,listings,pendingListings,bookings,pendingBookings] = await Promise.all([
+   this.prisma.user.count(), this.prisma.business.count(), this.prisma.business.count({where:{status:BusinessStatus.PENDING_VERIFICATION}}),
+   this.prisma.listing.count(), this.prisma.listing.count({where:{status:ListingStatus.PENDING_REVIEW}}),
+   this.prisma.booking.count(), this.prisma.booking.count({where:{status:'PENDING_PAYMENT'}}),
+  ]);
+  return { users, businesses, pendingBusinesses, listings, pendingListings, bookings, pendingBookings };
+ }
+ listUsers() { return this.prisma.user.findMany({ orderBy:{createdAt:'desc'}, take:200, select:{id:true,email:true,phone:true,role:true,status:true,createdAt:true,profile:{select:{fullName:true}}} }); }
+ listListings(status?: ListingStatus) { return this.prisma.listing.findMany({ where: status ? {status} : {}, orderBy:{createdAt:'desc'}, take:200, select:{id:true,title:true,description:true,status:true,currency:true,priceMinor:true,createdAt:true,category:{select:{name:true}},business:{select:{id:true,displayName:true,status:true,city:{select:{name:true}}}},inventory:{select:{availableUnits:true}}} }).then(rows=>rows.map(row=>({...row,priceMinor:row.priceMinor.toString()}))); }
+ async updateListingStatus(id:string,status:ListingStatus,actorId:string) { return this.prisma.$transaction(async tx=>{ const current=await tx.listing.findUnique({where:{id},select:{id:true,status:true,business:{select:{status:true}}}}); if(!current) throw new NotFoundException('Listing not found'); const allowed:Record<ListingStatus,ListingStatus[]>={DRAFT:['PENDING_REVIEW'],PENDING_REVIEW:['PUBLISHED','PAUSED'],PUBLISHED:['PAUSED','ARCHIVED'],PAUSED:['PENDING_REVIEW','PUBLISHED','ARCHIVED'],ARCHIVED:[]}; if(current.status!==status&&!allowed[current.status].includes(status)) throw new BadRequestException('This listing status transition is not permitted'); if(status===ListingStatus.PUBLISHED&&current.business.status!==BusinessStatus.VERIFIED) throw new BadRequestException('A verified business is required before publishing'); const updated=await tx.listing.update({where:{id},data:{status},select:{id:true,title:true,status:true,updatedAt:true}}); await tx.auditLog.create({data:{actorId,action:'LISTING_MODERATION_STATUS_UPDATED',entityType:'Listing',entityId:id,metadata:{from:current.status,to:status}}}); return updated; }); }
  listBusinessLeads(status?: BusinessLeadStatus) { return this.prisma.businessLead.findMany({ ...(status ? { where: { status } } : {}), orderBy: { createdAt: 'desc' }, take: 100, select: { id: true, businessName: true, contactName: true, email: true, phone: true, city: true, category: true, status: true, createdAt: true } }); }
  async updateBusinessLeadStatus(id: string, status: BusinessLeadStatus, actorId: string) { return this.prisma.$transaction(async tx => { const current = await tx.businessLead.findUnique({ where: { id }, select: { id: true, status: true } }); if (!current) throw new NotFoundException('Business enquiry not found'); const updated = await tx.businessLead.update({ where: { id }, data: { status } }); await tx.auditLog.create({ data: { actorId, action: 'BUSINESS_LEAD_STATUS_UPDATED', entityType: 'BusinessLead', entityId: id, metadata: { from: current.status, to: status } } }); return updated; }); }
  listBusinesses(status?: BusinessStatus) { return this.prisma.business.findMany({ ...(status ? { where: { status } } : {}), orderBy: { createdAt: 'desc' }, take: 100, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { name: true, country: { select: { name: true } } } }, createdAt: true, members: { select: { user: { select: { id: true, email: true } }, role: true } }, _count: { select: { listings: true } } } }); }
