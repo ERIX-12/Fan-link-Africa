@@ -1,0 +1,2 @@
+import {Workspace,Table} from '@/components/workspaces';
+export default function Page(){return <Workspace kind='admin' active='Users' eyebrow='IDENTITY & ACCESS' title='User management' description='Manage account access with traceable decisions and least privilege.'><Table title='User directory' columns={['User','Account type','Verification','Access status','Created']} empty='User search, role management and account lifecycle controls are not yet connected.'/></Workspace>}
