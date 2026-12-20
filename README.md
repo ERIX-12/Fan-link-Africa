@@ -34,6 +34,9 @@ A supporter-services marketplace starting in Uganda and designed for East Africa
 - `POST /api/auth/register` — create a pending supporter account.
 - `POST /api/auth/login` — sign in active accounts.
 - `POST /api/business-leads` — persist a business-interest enquiry.
+- `GET /api/admin/business-leads` — admin-only business enquiry queue.
+- `PATCH /api/admin/business-leads/:id/status` — admin-only enquiry status update with audit logging.
+- `PATCH /api/admin/users/:id/activate` — admin-only manual account activation with audit logging.
 - `POST /api/bookings` — authenticated transactional inventory reservation.
 
 The booking endpoint requires an active account and published listing with available inventory. Booking expiry processing and payment confirmation are not implemented yet, so it must not be used to take real customer bookings.

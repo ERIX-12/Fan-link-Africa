@@ -19,20 +19,21 @@
 - Login for active accounts and HMAC-signed expiring bearer tokens.
 - Booking endpoint with authenticated active-account checks and serializable transactional inventory decrement.
 - Business-interest submissions persisted in PostgreSQL.
+- Role-protected admin API for business-enquiry review, status changes and manual account activation, with audit-log entries.
 - Container startup is configured to run `prisma migrate deploy` before starting the API.
 
 ### Automated verification
 - Prisma schema validation passed.
 - API TypeScript type-check passed.
-- 11 API unit tests passed in the latest local run (authentication guard, catalog, health and booking service).
+- 15 API unit tests passed in the latest local run (authentication guard, catalog, health and booking service).
 - API and Next.js production builds passed locally.
-- GitHub Actions run 47 passed for commit `5b951719a1197bcf3461f277b39061a9e133a202`; a newer authentication-test commit is awaiting its own CI result.
+- GitHub Actions runs 47, 48 and 49 passed for their respective commits; the newest admin-workflow changes still require a fresh CI run.
 - Playwright captured 18 screenshots: 9 routes at desktop and mobile viewport sizes. The discovery screenshot uses an empty catalog response so it demonstrates the designed empty state, not live inventory.
 
 ## Remaining production release gates
 
 - Add email/phone verification, account activation, secure HttpOnly session handling, password recovery and session revocation.
-- Add role/permission policies and real admin provisioning, business verification/document uploads and provider listing management.
+- Add admin account provisioning and broader role/permission policies, business verification/document uploads and provider listing management.
 - Add booking state transitions, expiry/release worker, cancellation/refund rules, idempotency keys and concurrency/integration tests against PostgreSQL.
 - Implement a licensed payment-provider adapter, signed/replay-safe webhooks, refunds and reconciliation.
 - Enforce immutable balanced double-entry ledger posting, commission calculation, provider settlement and payout controls.
