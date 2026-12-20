@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   applicationName: 'FANLINK AFRICA',
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, statusBarStyle: 'default', title: 'FANLINK' },
-  icons: { icon: [{ url: '/icons/icon-192.svg', type: 'image/svg+xml' }], apple: [{ url: '/icons/icon-192.svg', type: 'image/svg+xml' }] },
+  icons: { icon: [{ url: '/icons/icon-192.png', type: 'image/png' }], apple: [{ url: '/icons/icon-192.svg', type: 'image/svg+xml' }] },
 };
 
 export const viewport: Viewport = { themeColor: '#143d31', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
