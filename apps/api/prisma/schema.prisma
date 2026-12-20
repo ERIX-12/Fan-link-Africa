@@ -43,6 +43,16 @@ enum BookingStatus {
   REFUND_PENDING
   REFUNDED
 }
+enum SubscriptionStatus {
+  PENDING_REVIEW
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+enum SubscriptionInterval {
+  MONTHLY
+  ANNUAL
+}
 enum PaymentStatus {
   INITIATED
   PENDING
@@ -137,6 +147,7 @@ model Business {
   city        City           @relation(fields: [cityId], references: [id])
   members     BusinessMember[]
   listings    Listing[]
+  subscriptions BusinessSubscription[]
 }
 
 model BusinessMember {
@@ -147,6 +158,36 @@ model BusinessMember {
   business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@id([businessId, userId])
+}
+
+model SubscriptionPlan {
+  id          String @id @default(uuid()) @db.Uuid
+  code        String @unique
+  name        String
+  interval    SubscriptionInterval
+  priceMinor  BigInt?
+  currency    String @default("UGX") @db.Char(3)
+  isActive    Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  subscriptions BusinessSubscription[]
+}
+
+model BusinessSubscription {
+  id          String @id @default(uuid()) @db.Uuid
+  businessId  String @db.Uuid
+  planId      String @db.Uuid
+  status      SubscriptionStatus @default(PENDING_REVIEW)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  activationNote String?
+  activatedBy String? @db.Uuid
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  plan        SubscriptionPlan @relation(fields: [planId], references: [id])
+  @@index([businessId, status, endsAt])
+  @@index([status, createdAt])
 }
 
 model Category {
