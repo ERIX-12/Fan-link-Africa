@@ -6,7 +6,7 @@
     "dev": "next dev --hostname 0.0.0.0",
     "build": "next build",
     "start": "next start --hostname 0.0.0.0",
-    "lint": "next lint",
+    "lint": "tsc --noEmit",
     "test": "node -e \"console.log('Web tests are added with feature modules')\""
   },
   "dependencies": {
