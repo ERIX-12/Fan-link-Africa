@@ -1,0 +1,2 @@
+import {MemberWorkspace,Empty} from '@/components/workspaces';
+export default function Page(){return <MemberWorkspace kind='supporter' active='Bookings' title='Your bookings' description='Keep your confirmed stays, rides and experiences organised in one place.'><Empty title='Your next trip starts with a discovery' body='When booking and secure account sessions are enabled, confirmed reservations and trip details will appear here.' action='Explore experiences' href='/discover'/></MemberWorkspace>}
