@@ -5,7 +5,8 @@ describe('BookingsService', () => {
   const tx = {
     listing: { findFirst: jest.fn() },
     listingInventory: { updateMany: jest.fn(), update: jest.fn() },
-    booking: { findUnique: jest.fn(), create: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
+    booking: { findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
+    auditLog: { create: jest.fn() },
   };
   const prisma = { $transaction: jest.fn((fn: (client: typeof tx) => unknown) => fn(tx)) };
   let service: BookingsService;
@@ -30,6 +31,20 @@ describe('BookingsService', () => {
     tx.booking.findUnique.mockResolvedValue({ id: 'booking-id', userId: 'user-id', items: [{ listingId: 'other-listing', quantity: 1 }] });
     await expect(service.create('user-id', request, 'retry-key-123')).rejects.toBeInstanceOf(ConflictException);
   });
+  it('cancels an owned pending booking and releases reserved inventory', async () => {
+    tx.booking.findFirst.mockResolvedValue({ id: 'booking-id', reference: 'FL-REFERENCE', status: 'PENDING_PAYMENT', items: [{ listingId: 'listing-id', quantity: 2 }] });
+    tx.booking.updateMany.mockResolvedValue({ count: 1 });
+    tx.listingInventory.update.mockResolvedValue({});
+    await expect(service.cancel('user-id', 'booking-id')).resolves.toEqual({ id: 'booking-id', reference: 'FL-REFERENCE', status: 'CANCELLED' });
+    expect(tx.listingInventory.update).toHaveBeenCalledWith({ where: { listingId: 'listing-id' }, data: { availableUnits: { increment: 2 } } });
+    expect(tx.auditLog.create).toHaveBeenCalled();
+  });
+
+  it('rejects cancellation after a booking has left the pending state', async () => {
+    tx.booking.findFirst.mockResolvedValue({ id: 'booking-id', reference: 'FL-REFERENCE', status: 'CONFIRMED', items: [] });
+    await expect(service.cancel('user-id', 'booking-id')).rejects.toBeInstanceOf(ConflictException);
+  });
+
   it('expires pending holds and restores their inventory', async () => {
     tx.booking.findMany.mockResolvedValue([{ id: 'expired-id', items: [{ listingId: 'listing-id', quantity: 2 }] }]);
     tx.booking.updateMany.mockResolvedValue({ count: 1 });
