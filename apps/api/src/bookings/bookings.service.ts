@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { BusinessStatus, ListingStatus, Prisma } from '@prisma/client';
+import { BookingStatus, BusinessStatus, ListingStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto } from './bookings.dto';
 
@@ -8,9 +8,20 @@ import { CreateBookingDto } from './bookings.dto';
 export class BookingsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(userId: string, dto: CreateBookingDto) {
+  async create(userId: string, dto: CreateBookingDto, idempotencyKey: string) {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        const existing = await tx.booking.findUnique({
+          where: { idempotencyKey },
+          include: { items: true },
+        });
+        if (existing) {
+          const sameRequest = existing.userId === userId && existing.items.length === 1 &&
+            existing.items[0].listingId === dto.listingId && existing.items[0].quantity === dto.quantity;
+          if (!sameRequest) throw new ConflictException('This idempotency key has already been used for a different request');
+          return existing;
+        }
+
         const listing = await tx.listing.findFirst({
           where: { id: dto.listingId, status: ListingStatus.PUBLISHED, business: { status: BusinessStatus.VERIFIED } },
           select: { id: true, currency: true, priceMinor: true, title: true },
@@ -22,21 +33,54 @@ export class BookingsService {
         });
         if (reserved.count !== 1) throw new ConflictException('The requested quantity is not currently available');
         const subtotal = listing.priceMinor * BigInt(dto.quantity);
-        const booking = await tx.booking.create({
+        return tx.booking.create({
           data: {
             reference: `FL-${randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase()}`,
-            userId, currency: listing.currency, subtotalMinor: subtotal, totalMinor: subtotal,
+            userId, idempotencyKey, currency: listing.currency, subtotalMinor: subtotal, totalMinor: subtotal,
             expiresAt: new Date(Date.now() + 15 * 60 * 1000),
             items: { create: { listingId: listing.id, quantity: dto.quantity, unitPriceMinor: listing.priceMinor, lineTotalMinor: subtotal } },
           },
           include: { items: true },
         });
-        return booking;
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {
       if (error instanceof ConflictException || error instanceof NotFoundException) throw error;
+      if (error instanceof Prisma.PrismaClientKnownRequestError && (error.code === 'P2034' || error.code === 'P2002')) {
+        throw new ConflictException('The request was already processed or inventory changed. Retry with the same idempotency key.');
+      }
+      throw error;
+    }
+  }
+
+  async expirePending(now = new Date()) {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const expired = await tx.booking.findMany({
+          where: { status: BookingStatus.PENDING_PAYMENT, expiresAt: { lte: now } },
+          include: { items: { select: { listingId: true, quantity: true } } },
+          orderBy: { expiresAt: 'asc' },
+          take: 500,
+        });
+        let released = 0;
+        for (const booking of expired) {
+          const changed = await tx.booking.updateMany({
+            where: { id: booking.id, status: BookingStatus.PENDING_PAYMENT, expiresAt: { lte: now } },
+            data: { status: BookingStatus.EXPIRED },
+          });
+          if (changed.count !== 1) continue;
+          for (const item of booking.items) {
+            await tx.listingInventory.update({
+              where: { listingId: item.listingId },
+              data: { availableUnits: { increment: item.quantity } },
+            });
+          }
+          released += 1;
+        }
+        return { expiredBookings: released };
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
-        throw new ConflictException('Inventory changed while reserving. Please retry.');
+        throw new ConflictException('Expiry processing conflicted with another inventory update. Retry safely.');
       }
       throw error;
     }
