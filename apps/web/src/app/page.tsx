@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 const categories = [
   { title: 'Stay', description: 'Hotels, lodges, apartments and guest houses', icon: '⌂' },
   { title: 'Move', description: 'Airport transfers, local rides and intercity travel', icon: '↗' },
@@ -9,11 +11,12 @@ export default function HomePage() {
   return (
     <main>
       <header className="topbar">
-        <a className="brand" href="/">FANLINK<span>AFRICA</span></a>
+        <Link className="brand" href="/">FANLINK<span>AFRICA</span></Link>
         <nav aria-label="Main navigation">
-          <a href="#discover">Discover</a>
-          <a href="#business">For businesses</a>
-          <a className="nav-cta" href="#join">Get started</a>
+          <Link href="/discover">Discover</Link>
+          <Link href="/business">For businesses</Link>
+          <Link className="nav-signin" href="/login">Sign in</Link>
+          <Link className="nav-cta" href="/register">Create account</Link>
         </nav>
       </header>
       <section className="hero">
@@ -22,8 +25,8 @@ export default function HomePage() {
           <h1>Your match.<br /><em>Your city.</em><br />Your experience.</h1>
           <p className="intro">Find trusted places to stay, move, eat and explore — all in one place. Starting in Uganda. Built for East Africa.</p>
           <div className="hero-actions">
-            <a className="primary-button" href="#discover">Explore experiences <span>→</span></a>
-            <a className="text-link" href="#business">List your business</a>
+            <Link className="primary-button" href="/discover">Explore experiences <span>→</span></Link>
+            <Link className="text-link" href="/business/register">List your business</Link>
           </div>
           <div className="trust-line"><span className="pulse" /> A new way to experience East Africa</div>
         </div>
@@ -52,9 +55,9 @@ export default function HomePage() {
       </section>
       <section className="business-banner" id="business">
         <div><p className="eyebrow">GROW WITH THE REGION</p><h2>Put your business<br />on the map.</h2><p>Reach supporters and travellers looking for their next great experience.</p></div>
-        <a className="light-button" href="mailto:partners@fanlink.africa">Become a partner <span>→</span></a>
+        <Link className="light-button" href="/business/register">Become a partner <span>→</span></Link>
       </section>
-      <footer id="join"><a className="brand" href="/">FANLINK<span>AFRICA</span></a><p>Made for the moments beyond the match.</p><small>© {new Date().getFullYear()} FANLINK AFRICA. Independent marketplace; not an official tournament or confederation product.</small></footer>
+      <footer id="join"><Link className="brand" href="/">FANLINK<span>AFRICA</span></Link><p>Made for the moments beyond the match.</p><small>© {new Date().getFullYear()} FANLINK AFRICA. Independent marketplace; not an official tournament or confederation product.</small></footer>
     </main>
   );
 }
