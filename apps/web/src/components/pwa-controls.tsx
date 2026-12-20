@@ -16,5 +16,5 @@ export function PwaControls(){
   const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
   setMessage(isIOS?'To install: tap Share, then “Add to Home Screen”.':'To install, open your browser menu and choose “Install app” or “Add to Home screen”.');
  }
- return <div className="pwa-install-control">{(prompt||message)&&<button type="button" className="pwa-install-button" onClick={install}>{prompt?'Install app':'How to install'}</button>}{message&&<span role="status" className="pwa-install-message">{message}</span>}</div>;
+ return <div className="pwa-install-control"><button type="button" className="pwa-install-button" onClick={install}>Install app</button>{message&&<span role="status" className="pwa-install-message">{message}</span>}</div>;
 }
