@@ -21,10 +21,13 @@ A supporter-services marketplace starting in Uganda and designed for East Africa
 | `/discover` | Search published catalog listings | Built; empty state until verified listings exist |
 | `/login`, `/register` | Supporter account forms | Connected to initial API; activation workflow pending |
 | `/dashboard` | Supporter workspace | UI preview; session and booking history pending |
-| `/business` | Business partner overview | UI preview |
+| `/business` | Business partner overview | Built; links to provider workspace |
 | `/business/register` | Business interest submission | Connected to persisted API endpoint |
-| `/admin` | Operations console | Preview only; no admin controls |
+| `/admin` | Operations overview | Responsive workspace shell; live queue data pending |
 | `/help` | Help centre | Built |
+| `/business/portal`, `/business/listings`, `/business/bookings`, `/business/availability`, `/business/insights` | Provider workspace | Responsive screens; provider APIs pending |
+| `/admin/businesses`, `/admin/listings`, `/admin/users`, `/admin/finance`, `/admin/support` | Operations work queues | Responsive screens; live admin data pending |
+| `/partners` | Corporate partner information | Built; campaign management pending |
 
 ## API endpoints currently implemented
 
