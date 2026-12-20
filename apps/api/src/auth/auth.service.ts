@@ -46,11 +46,21 @@ export class AuthService {
   async register(dto: RegisterDto) {
     const email = dto.email.trim().toLowerCase();
     if (await this.prisma.user.findUnique({ where: { email }, select: { id: true } })) throw new ConflictException('An account with this email already exists');
-    const user = await this.prisma.user.create({
-      data: { email, phone: dto.phone, passwordHash: await this.hashPassword(dto.password), status: AccountStatus.ACTIVE,
-        profile: { create: { fullName: dto.fullName.trim(), countryCode: 'UG' } } },
-      select: { id: true, email: true, role: true, status: true, createdAt: true },
-    });
+    let user;
+    try {
+      user = await this.prisma.user.create({
+        data: { email, phone: dto.phone, passwordHash: await this.hashPassword(dto.password), status: AccountStatus.ACTIVE,
+          profile: { create: { fullName: dto.fullName.trim(), countryCode: 'UG' } } },
+        select: { id: true, email: true, role: true, status: true, createdAt: true },
+      });
+    } catch (error: unknown) {
+      // Give a clear response when the email or phone is already registered,
+      // including concurrent registration attempts that pass the pre-check.
+      if (error instanceof Error && 'code' in error && error.code === 'P2002') {
+        throw new ConflictException('An account with this email or phone number already exists. Sign in or use the password reset option.');
+      }
+      throw error;
+    }
     return { user, activationRequired: false, message: 'Your supporter account is ready. You can sign in now.' };
   }
   async login(dto: LoginDto) {
