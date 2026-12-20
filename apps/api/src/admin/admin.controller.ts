@@ -1,11 +1,11 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
-import { BusinessLeadStatus, BusinessStatus, ListingStatus, UserRole } from '@prisma/client';
+import { BusinessLeadStatus, BusinessStatus, ListingStatus, SupportTicketStatus, UserRole } from '@prisma/client';
 import { AuthGuard } from '../auth/auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { AdminService } from './admin.service';
-import { UpdateBusinessLeadStatusDto, UpdateBusinessStatusDto, UpdateListingStatusDto } from './admin.dto';
+import { UpdateBusinessLeadStatusDto, UpdateBusinessStatusDto, UpdateListingStatusDto, UpdateSupportTicketStatusDto } from './admin.dto';
 type AuthenticatedRequest = Request & { user: { id: string; role: string } };
 @Controller('admin')
 @UseGuards(AuthGuard, RolesGuard)
@@ -14,6 +14,8 @@ export class AdminController {
  constructor(private readonly admin: AdminService) {}
  @Get('overview') overview() { return this.admin.overview(); }
  @Get('finance') finance() { return this.admin.finance(); }
+ @Get('support') listSupportTickets(@Query('status') status?:SupportTicketStatus) { return this.admin.listSupportTickets(status); }
+ @Patch('support/:id/status') updateSupportTicket(@Param('id',ParseUUIDPipe) id:string,@Body() dto:UpdateSupportTicketStatusDto,@Req() req:AuthenticatedRequest){return this.admin.updateSupportTicket(id,dto.status,req.user.id);}
  @Get('audit') audit() { return this.admin.listAudit(); }
  @Get('users') listUsers() { return this.admin.listUsers(); }
  @Get('listings') listListings(@Query('status') status?: ListingStatus) { return this.admin.listListings(status); }
