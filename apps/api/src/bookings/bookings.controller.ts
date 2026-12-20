@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Headers, Post, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Headers, Patch, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { AuthGuard } from '../auth/auth.guard';
 import { BookingsService } from './bookings.service';
@@ -8,6 +8,8 @@ import { CreateBookingDto } from './bookings.dto';
 @UseGuards(AuthGuard)
 export class BookingsController {
   constructor(private readonly bookings: BookingsService) {}
+
+  @Patch(':id/cancel') cancel(@Param('id', ParseUUIDPipe) id: string, @Req() request: Request & { user: { id: string } }) { return this.bookings.cancel(request.user.id, id); }
 
   @Get('mine')
   listMine(@Req() request: Request & { user: { id: string } }) {
