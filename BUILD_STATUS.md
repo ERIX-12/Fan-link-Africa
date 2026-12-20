@@ -24,6 +24,13 @@
 - Updated `/dashboard` to use the supporter workspace navigation and clear setup state.
 - All new screens avoid fabricated customer, booking, finance or campaign metrics; they display explicit empty/pending states until their APIs exist.
 
+### Provider onboarding API milestone
+- Added authenticated `POST /api/businesses` to create a provider business in `PENDING_VERIFICATION`, validate the city reference, prevent duplicate legal-name/city applications, attach the authenticated user as OWNER and write an audit event in one transaction.
+- Added `GET /api/businesses/mine` and `GET /api/businesses/:id` with membership-scoped access; users cannot read another provider's business.
+- Added admin `GET /api/admin/businesses` and `PATCH /api/admin/businesses/:id/status` with role protection, audit logging and explicit status-transition validation.
+- Existing schema already contained `Business`, `BusinessMember` and `BusinessStatus`, so this milestone does not require a database schema migration.
+- The current public business enquiry form is still a lead-capture route; authenticated onboarding requires the secure session-cookie work and city selector integration before the browser UI can safely call these endpoints.
+
 ### API and data foundation
 - NestJS API with global request validation, Helmet security headers and a global rate limit.
 - Prisma/PostgreSQL schema and an initial SQL migration.

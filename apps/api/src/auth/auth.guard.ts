@@ -1,10 +1,10 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
-import { AccountStatus, UserRole } from '@prisma/client';
+import { AccountStatus } from '@prisma/client';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 
-type TokenPayload = { sub?: string; role?: UserRole; exp?: number };
+type TokenPayload = { sub?: string; role?: string; exp?: number };
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -12,8 +12,11 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request & { user?: { id: string; role: string } }>();
-    const header = request.headers.authorization;
-    const token = header?.startsWith('Bearer ') ? header.slice(7) : '';
+    const authorization = request.headers.authorization;
+    const bearer = authorization?.startsWith('Bearer ') ? authorization.slice(7) : undefined;
+    const cookie = request.headers.cookie?.split(';').map((part) => part.trim()).find((part) => part.startsWith('fanlink_session='));
+    const cookieToken = cookie ? decodeURIComponent(cookie.slice('fanlink_session='.length)) : undefined;
+    const token = bearer || cookieToken || '';
     const secret = process.env.JWT_SECRET;
     if (!token || !secret || secret.length < 32) throw new UnauthorizedException();
 
@@ -27,17 +30,12 @@ export class AuthGuard implements CanActivate {
       const supplied = Buffer.from(parts[2], 'base64url');
       if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) throw new Error('Invalid signature');
       payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString()) as TokenPayload;
-      if (!payload.sub || !payload.role || !Number.isInteger(payload.exp) || (payload.exp ?? 0) <= Math.floor(Date.now() / 1000)) {
-        throw new Error('Invalid claims');
-      }
+      if (!payload.sub || !payload.role || !Number.isInteger(payload.exp) || (payload.exp ?? 0) <= Math.floor(Date.now() / 1000)) throw new Error('Invalid claims');
     } catch {
       throw new UnauthorizedException();
     }
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: payload.sub },
-      select: { id: true, role: true, status: true },
-    });
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub }, select: { id: true, role: true, status: true } });
     if (!user || user.status !== AccountStatus.ACTIVE || user.role !== payload.role) throw new UnauthorizedException();
     request.user = { id: user.id, role: user.role };
     return true;

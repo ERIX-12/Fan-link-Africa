@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "nest start --watch",
-    "build": "nest build",
+    "build": "if [ -n \"$VERCEL\" ] && [ -n \"$DIRECT_URL\" ]; then prisma migrate deploy && prisma db seed; fi && nest build",
     "start": "node dist/main",
     "lint": "tsc --noEmit",
     "test": "jest --passWithNoTests",
@@ -39,5 +39,8 @@
     "ts-jest": "^29.2.5",
     "@types/node": "^22.13.0",
     "@types/express": "^5.0.1"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.mjs"
   }
 }
