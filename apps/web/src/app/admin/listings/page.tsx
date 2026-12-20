@@ -1,0 +1,2 @@
+import {Workspace,Table} from '@/components/workspaces';
+export default function Page(){return <Workspace kind='admin' active='Listings' eyebrow='MARKETPLACE QUALITY' title='Listing moderation' description='Review marketplace content before it reaches supporters.'><Table title='Listings awaiting moderation' columns={['Listing','Business','Category','Submitted','Decision']} empty='Listing review and publish controls will be enabled with the provider listing workflow.'/></Workspace>}
