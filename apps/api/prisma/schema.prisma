@@ -59,6 +59,7 @@ enum BusinessLeadStatus {
   QUALIFIED
   DECLINED
 }
+enum PartnerCampaignStatus { DRAFT SUBMITTED APPROVED ACTIVE COMPLETED REJECTED }
 enum SupportTicketStatus { NEW IN_PROGRESS RESOLVED CLOSED }
 enum LedgerEntrySide {
   DEBIT
@@ -79,6 +80,7 @@ model User {
   bookings     Booking[]
   favorites    Favorite[]
   supportTickets SupportTicket[]
+  partnerCampaigns PartnerCampaign[]
 }
 
 model UserProfile {
@@ -197,6 +199,24 @@ model BookingItem {
   lineTotalMinor BigInt
   booking        Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   listing        Listing @relation(fields: [listingId], references: [id])
+}
+
+model PartnerCampaign {
+  id          String               @id @default(uuid()) @db.Uuid
+  userId      String               @db.Uuid
+  name        String
+  objective   String
+  region      String
+  startsAt    DateTime?
+  endsAt      DateTime?
+  budgetMinor BigInt
+  currency    String               @db.Char(3)
+  status      PartnerCampaignStatus @default(DRAFT)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
 }
 
 model SupportTicket {
