@@ -11,6 +11,13 @@
 - `/admin` — clearly marked operations-console preview; it does not expose admin controls or data.
 - `/help` — help and marketplace-status information.
 
+### Additional responsive screens
+- Added provider workspace routes: `/business/portal`, `/business/listings`, `/business/bookings`, `/business/availability`, `/business/insights`.
+- Added operations routes: `/admin/businesses`, `/admin/listings`, `/admin/users`, `/admin/finance`, `/admin/support`; `/admin` is now an operations overview.
+- Added `/partners` corporate partnership information page.
+- Added shared workspace components and responsive desktop sidebar/mobile horizontal navigation, compact metric cards, empty states and table layouts.
+- These are honest UI shells: no fabricated customer, booking, finance or performance data. Provider APIs, document verification, listing CRUD, inventory, admin queue integration and partner campaign APIs remain unimplemented.
+
 ### API and data foundation
 - NestJS API with global request validation, Helmet security headers and a global rate limit.
 - Prisma/PostgreSQL schema and an initial SQL migration.
