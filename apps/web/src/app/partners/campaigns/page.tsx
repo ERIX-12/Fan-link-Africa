@@ -1,0 +1,2 @@
+import {MemberWorkspace,Empty} from '@/components/workspaces';
+export default function Page(){return <MemberWorkspace kind='partner' active='Campaigns' title='Campaigns' description='Plan and manage brand placements across FANLINK AFRICA.'><Empty title='Campaign management is not open yet' body='Campaign creation, placement inventory, approvals and scheduling will be connected after the sponsorship workflow is implemented.' action='Partnership information' href='/partners'/></MemberWorkspace>}
