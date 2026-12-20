@@ -31,9 +31,9 @@ try{
    page.on('pageerror',error=>pageErrors.push(error.message));
    let status=0;
    try{
-    const response=await page.goto(new URL(route,baseUrl).toString(),{waitUntil:'networkidle',timeout:30000});
+    const response=await page.goto(new URL(route,baseUrl).toString(),{waitUntil:'domcontentloaded',timeout:15000});
     status=response?.status()??0;
-    await page.screenshot({path:path.join(output,screen+'-'+viewportName+'.png'),fullPage:true,animations:'disabled'});
+    await page.waitForTimeout(500);\n    await page.screenshot({path:path.join(output,screen+'-'+viewportName+'.png'),fullPage:true,animations:'disabled'});
     if(!response||status>=400)failures.push({screen,route,viewport:viewportName,status,error:'HTTP response failure'});
     if(pageErrors.length)failures.push({screen,route,viewport:viewportName,status,error:pageErrors.join(' | ')});
     results.push({screen,route,viewport:viewportName,status,title:await page.title(),file:screen+'-'+viewportName+'.png',pageErrors});
