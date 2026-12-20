@@ -7,12 +7,8 @@ import { ListingsQueryDto } from './dto/listings-query.dto';
 export class CatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getCategories() {
-    return this.prisma.category.findMany({
-      where: { listings: { some: { status: ListingStatus.PUBLISHED, business: { status: BusinessStatus.VERIFIED } } } },
-      select: { id: true, slug: true, name: true },
-      orderBy: { name: 'asc' },
-    });
+  getCategories() {
+    return this.prisma.category.findMany({ select: { id: true, slug: true, name: true }, orderBy: { name: 'asc' } });
   }
 
   getCities(q?: string, country?: string) {
