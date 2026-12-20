@@ -1,10 +1,12 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
+import { ConflictException, Injectable, UnauthorizedException, ServiceUnavailableException } from '@nestjs/common';
+import { createHash, createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { AccountStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto, RegisterDto } from './auth.dto';
 const scrypt = promisify(scryptCallback);
+const PASSWORD_RESET_MESSAGE = 'If an eligible account exists for that email, password reset instructions will be sent shortly.';
+
 @Injectable()
 export class AuthService {
   constructor(private readonly prisma: PrismaService) {}
@@ -57,5 +59,73 @@ export class AuthService {
       throw new UnauthorizedException('Email or password is incorrect, or the account is not active');
     }
     return { user: { id: user.id, email: user.email, role: user.role, status: user.status }, accessToken: this.issueToken(user), tokenType: 'Bearer', expiresIn: 43200 };
+  }
+
+  async requestPasswordReset(rawEmail: string) {
+    const email = rawEmail.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, email: true, passwordHash: true } });
+    const apiKey = process.env.EMAIL_API_KEY;
+    const sender = process.env.EMAIL_FROM;
+    const appUrl = process.env.PUBLIC_APP_URL;
+    if (!user?.email || !user.passwordHash) return { message: PASSWORD_RESET_MESSAGE };
+    // Never create a reset token unless delivery is configured; this prevents unusable reset links.
+    if (process.env.EMAIL_PROVIDER?.toLowerCase() !== 'resend' || !apiKey || !sender || !appUrl) {
+      return { message: PASSWORD_RESET_MESSAGE };
+    }
+
+    const rawToken = randomBytes(32).toString('base64url');
+    const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+    const now = new Date();
+    await this.prisma.passwordResetToken.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: now },
+    });
+    await this.prisma.passwordResetToken.create({
+      data: { userId: user.id, tokenHash, expiresAt: new Date(now.getTime() + 30 * 60 * 1000) },
+    });
+
+    const resetUrl = `${appUrl.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(rawToken)}`;
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: sender,
+        to: [user.email],
+        subject: 'Reset your FANLINK AFRICA password',
+        html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#10251f"><h2>Reset your password</h2><p>We received a request to reset your FANLINK AFRICA password.</p><p><a href="${resetUrl}" style="display:inline-block;background:#143d31;color:#fff;padding:14px 22px;text-decoration:none">Reset password</a></p><p>This link expires in 30 minutes and can only be used once. If you did not request this, you can ignore this email.</p></div>`,
+        text: `Reset your FANLINK AFRICA password using this link: ${resetUrl}\n\nThis link expires in 30 minutes and can only be used once. If you did not request this, ignore this email.`,
+      }),
+    });
+    if (!response.ok) {
+      await this.prisma.passwordResetToken.updateMany({ where: { tokenHash, usedAt: null }, data: { usedAt: new Date() } });
+      throw new ServiceUnavailableException('Password reset email could not be sent. Please try again later.');
+    }
+    return { message: PASSWORD_RESET_MESSAGE };
+  }
+
+  async resetPassword(rawToken: string, newPassword: string) {
+    const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+    const token = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      select: { id: true, userId: true, expiresAt: true, usedAt: true },
+    });
+    const now = new Date();
+    if (!token || token.usedAt || token.expiresAt <= now) {
+      throw new UnauthorizedException('This password reset link is invalid or has expired. Request a new one.');
+    }
+    const passwordHash = await this.hashPassword(newPassword);
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.passwordResetToken.updateMany({
+        where: { id: token.id, usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+      });
+      if (claimed.count !== 1) throw new UnauthorizedException('This password reset link is invalid or has expired. Request a new one.');
+      await tx.user.update({ where: { id: token.userId }, data: { passwordHash } });
+      await tx.passwordResetToken.updateMany({
+        where: { userId: token.userId, usedAt: null },
+        data: { usedAt: now },
+      });
+    });
+    return { success: true, message: 'Your password has been updated. You can now sign in.' };
   }
 }
