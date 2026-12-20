@@ -1,0 +1,2 @@
+import {Workspace,Table} from '@/components/workspaces';
+export default function Page(){return <Workspace kind='business' active='Listings' eyebrow='YOUR OFFERINGS' title='Listings' description='Create clear offers that help supporters choose with confidence.'><Table title='Your listings' columns={['Listing','Category','Price','Status','Updated']} empty='No listings yet. Provider listing creation will be enabled after verification and the listing API is complete.'/></Workspace>}
