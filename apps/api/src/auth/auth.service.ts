@@ -47,16 +47,29 @@ export class AuthService {
     const email = dto.email.trim().toLowerCase();
     if (await this.prisma.user.findUnique({ where: { email }, select: { id: true } })) throw new ConflictException('An account with this email already exists');
     const user = await this.prisma.user.create({
-      data: { email, phone: dto.phone, passwordHash: await this.hashPassword(dto.password), status: AccountStatus.PENDING,
+      data: { email, phone: dto.phone, passwordHash: await this.hashPassword(dto.password), status: AccountStatus.ACTIVE,
         profile: { create: { fullName: dto.fullName.trim(), countryCode: 'UG' } } },
       select: { id: true, email: true, role: true, status: true, createdAt: true },
     });
-    return { user, activationRequired: true, message: 'Account activation is required before sign-in.' };
+    return { user, activationRequired: false, message: 'Your supporter account is ready. You can sign in now.' };
   }
   async login(dto: LoginDto) {
-    const user = await this.prisma.user.findUnique({ where: { email: dto.email.trim().toLowerCase() } });
-    if (!user?.passwordHash || !(await this.verifyPassword(dto.password, user.passwordHash)) || user.status !== AccountStatus.ACTIVE) {
-      throw new UnauthorizedException('Email or password is incorrect, or the account is not active');
+    let user = await this.prisma.user.findUnique({ where: { email: dto.email.trim().toLowerCase() } });
+    if (!user?.passwordHash || !(await this.verifyPassword(dto.password, user.passwordHash))) {
+      throw new UnauthorizedException('Email or password is incorrect');
+    }
+
+    // Supporters created before this policy change may still be PENDING.
+    // Activate only PENDING supporters; business-owner and suspended accounts
+    // remain subject to the administrator's activation decision.
+    if (user.role === 'SUPPORTER' && user.status === AccountStatus.PENDING) {
+      user = await this.prisma.user.update({
+        where: { id: user.id },
+        data: { status: AccountStatus.ACTIVE },
+      });
+    }
+    if (user.status !== AccountStatus.ACTIVE) {
+      throw new UnauthorizedException('Your business account is awaiting activation. Please contact FANLINK AFRICA support.');
     }
     return { user: { id: user.id, email: user.email, role: user.role, status: user.status }, accessToken: this.issueToken(user), tokenType: 'Bearer', expiresIn: 43200 };
   }
