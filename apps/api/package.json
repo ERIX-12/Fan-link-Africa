@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "nest start --watch",
-    "build": "if [ \"$VERCEL_ENV\" = \"production\" ]; then prisma migrate deploy; fi && nest build",
+    "build": "if [ -n \"$VERCEL\" ] && [ -n \"$DIRECT_URL\" ]; then prisma migrate deploy; fi && nest build",
     "start": "node dist/main",
     "lint": "tsc --noEmit",
     "test": "jest --passWithNoTests",
