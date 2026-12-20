@@ -21,12 +21,16 @@ describe('CatalogService', () => {
     service = moduleRef.get(CatalogService);
   });
 
-  it('returns only categories with published verified-provider listings', async () => {
-    prisma.category.findMany.mockResolvedValue([{ id: 'c1', slug: 'stay', name: 'Stay' }]);
-    await expect(service.getCategories()).resolves.toHaveLength(1);
-    expect(prisma.category.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { listings: { some: expect.objectContaining({ status: 'PUBLISHED' }) } },
-    }));
+  it('returns all categories so verified providers can create listings in empty categories', async () => {
+    prisma.category.findMany.mockResolvedValue([
+      { id: 'c1', slug: 'stay', name: 'Stay' },
+      { id: 'c2', slug: 'transport', name: 'Transport' },
+    ]);
+    await expect(service.getCategories()).resolves.toHaveLength(2);
+    expect(prisma.category.findMany).toHaveBeenCalledWith({
+      select: { id: true, slug: true, name: true },
+      orderBy: { name: 'asc' },
+    });
   });
 
   it('uses bounded pagination for public listings', async () => {
