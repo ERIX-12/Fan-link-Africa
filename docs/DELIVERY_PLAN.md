@@ -15,7 +15,7 @@ Definition of done: acceptance criteria, authorization, validation, audit behavi
 
 ### Supporter
 - `/`, `/discover`, `/login`, `/register`, `/dashboard`, `/help`.
-- Next screens: account profile, saved experiences, booking detail and booking history; these depend on secure sessions and booking APIs.
+- `/dashboard/bookings`, `/dashboard/saved`, `/dashboard/profile` — responsive shells are present; secure sessions, saved-item APIs and booking APIs remain required.
 
 ### Provider
 - `/business`, `/business/register`, `/business/portal`, `/business/listings`, `/business/bookings`, `/business/availability`, `/business/insights`.
@@ -26,4 +26,4 @@ Definition of done: acceptance criteria, authorization, validation, audit behavi
 - Responsive screen shells are in place. Existing admin APIs only cover business-lead review and manual account activation; do not infer live data integration.
 
 ### Corporate partners
-- `/partners` — partnership information. Campaign inventory, contracts, sponsorship reporting and partner access remain future backend work.
+- `/partners`, `/partners/portal`, `/partners/campaigns`, `/partners/reports` — responsive shells are present. Campaign inventory, contracts, sponsorship reporting and partner access remain future backend work.
