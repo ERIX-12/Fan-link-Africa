@@ -1,11 +1,11 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
-import { BusinessLeadStatus, BusinessStatus, ListingStatus, SupportTicketStatus, UserRole } from '@prisma/client';
+import { BusinessLeadStatus, BusinessStatus, ListingStatus, PartnerCampaignStatus, SupportTicketStatus, UserRole } from '@prisma/client';
 import { AuthGuard } from '../auth/auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { AdminService } from './admin.service';
-import { UpdateBusinessLeadStatusDto, UpdateBusinessStatusDto, UpdateListingStatusDto, UpdateSupportTicketStatusDto } from './admin.dto';
+import { UpdateBusinessLeadStatusDto, UpdateBusinessStatusDto, UpdateListingStatusDto, UpdatePartnerCampaignStatusDto, UpdateSupportTicketStatusDto } from './admin.dto';
 type AuthenticatedRequest = Request & { user: { id: string; role: string } };
 @Controller('admin')
 @UseGuards(AuthGuard, RolesGuard)
@@ -14,6 +14,8 @@ export class AdminController {
  constructor(private readonly admin: AdminService) {}
  @Get('overview') overview() { return this.admin.overview(); }
  @Get('finance') finance() { return this.admin.finance(); }
+ @Get('partner-campaigns') listPartnerCampaigns(@Query('status') status?:PartnerCampaignStatus){return this.admin.listPartnerCampaigns(status);}
+ @Patch('partner-campaigns/:id/status') updatePartnerCampaign(@Param('id',ParseUUIDPipe) id:string,@Body() dto:UpdatePartnerCampaignStatusDto,@Req() req:AuthenticatedRequest){return this.admin.updatePartnerCampaignStatus(id,dto.status,req.user.id);}
  @Get('support') listSupportTickets(@Query('status') status?:SupportTicketStatus) { return this.admin.listSupportTickets(status); }
  @Patch('support/:id/status') updateSupportTicket(@Param('id',ParseUUIDPipe) id:string,@Body() dto:UpdateSupportTicketStatusDto,@Req() req:AuthenticatedRequest){return this.admin.updateSupportTicket(id,dto.status,req.user.id);}
  @Get('audit') audit() { return this.admin.listAudit(); }
