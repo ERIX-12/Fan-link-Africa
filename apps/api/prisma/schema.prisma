@@ -13,7 +13,7 @@ enum BusinessStatus {\n  DRAFT\n  PENDING_VERIFICATION\n  VERIFIED\n  REJECTED\n
 enum ListingStatus {\n  DRAFT\n  PENDING_REVIEW\n  PUBLISHED\n  PAUSED\n  ARCHIVED\n}
 enum BookingStatus {\n  PENDING_PAYMENT\n  CONFIRMED\n  CANCELLED\n  EXPIRED\n  COMPLETED\n  REFUND_PENDING\n  REFUNDED\n}
 enum PaymentStatus {\n  INITIATED\n  PENDING\n  SUCCEEDED\n  FAILED\n  CANCELLED\n  REFUND_PENDING\n  PARTIALLY_REFUNDED\n  REFUNDED\n}
-enum LedgerEntrySide {\n  DEBIT\n  CREDIT\n}
+enum BusinessLeadStatus {\n  NEW\n  CONTACTED\n  QUALIFIED\n  DECLINED\n}\nenum LedgerEntrySide {\n  DEBIT\n  CREDIT\n}
 
 model User {
   id           String        @id @default(uuid()) @db.Uuid
@@ -208,4 +208,20 @@ model AuditLog {
   metadata   Json?
   createdAt  DateTime @default(now())
   @@index([entityType, entityId, createdAt])
+}
+
+
+model BusinessLead {
+  id           String            @id @default(uuid()) @db.Uuid
+  businessName String
+  contactName  String
+  email        String
+  phone        String
+  city         String
+  category     String
+  status       BusinessLeadStatus @default(NEW)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  @@index([status, createdAt])
+  @@index([email])
 }
