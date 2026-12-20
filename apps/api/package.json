@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "nest start --watch",
-    "build": "if [ -n \"$VERCEL\" ] && [ -n \"$DIRECT_URL\" ]; then prisma migrate deploy && prisma db seed; fi && nest build",
+    "build": "prisma generate && nest build",
     "start": "node dist/main",
     "lint": "tsc --noEmit",
     "test": "jest --passWithNoTests",

@@ -12,8 +12,9 @@ describe('AdminService', () => {
     businessLead: { findMany: jest.fn() },
     $transaction: jest.fn((callback: (client: typeof tx) => unknown) => callback(tx)),
   };
+  const bookings = { expirePending: jest.fn() };
   let service: AdminService;
-  beforeEach(() => { jest.clearAllMocks(); service = new AdminService(prisma as never); });
+  beforeEach(() => { jest.clearAllMocks(); service = new AdminService(prisma as never, bookings as never); });
 
   it('filters business enquiries by status', async () => {
     prisma.businessLead.findMany.mockResolvedValue([]);

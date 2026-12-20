@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
@@ -59,7 +59,6 @@ enum BusinessLeadStatus {
   QUALIFIED
   DECLINED
 }
-
 enum LedgerEntrySide {
   DEBIT
   CREDIT
@@ -167,19 +166,20 @@ model ListingInventory {
 }
 
 model Booking {
-  id            String        @id @default(uuid()) @db.Uuid
-  reference     String        @unique
-  userId        String        @db.Uuid
-  status        BookingStatus @default(PENDING_PAYMENT)
-  currency      String        @db.Char(3)
-  subtotalMinor BigInt
-  totalMinor    BigInt
-  expiresAt     DateTime?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-  user          User          @relation(fields: [userId], references: [id])
-  items         BookingItem[]
-  payments      Payment[]
+  id              String        @id @default(uuid()) @db.Uuid
+  reference       String        @unique
+  userId          String        @db.Uuid
+  idempotencyKey  String?       @unique @db.VarChar(128)
+  status          BookingStatus @default(PENDING_PAYMENT)
+  currency        String        @db.Char(3)
+  subtotalMinor   BigInt
+  totalMinor      BigInt
+  expiresAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  user            User          @relation(fields: [userId], references: [id])
+  items           BookingItem[]
+  payments        Payment[]
   @@index([userId, createdAt])
   @@index([status, expiresAt])
 }
@@ -260,9 +260,8 @@ model AuditLog {
   @@index([entityType, entityId, createdAt])
 }
 
-
 model BusinessLead {
-  id           String            @id @default(uuid()) @db.Uuid
+  id           String             @id @default(uuid()) @db.Uuid
   businessName String
   contactName  String
   email        String
@@ -270,8 +269,8 @@ model BusinessLead {
   city         String
   category     String
   status       BusinessLeadStatus @default(NEW)
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
   @@index([status, createdAt])
   @@index([email])
 }
