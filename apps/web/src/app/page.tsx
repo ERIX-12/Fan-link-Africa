@@ -1,0 +1,60 @@
+const categories = [
+  { title: 'Stay', description: 'Hotels, lodges, apartments and guest houses', icon: '⌂' },
+  { title: 'Move', description: 'Airport transfers, local rides and intercity travel', icon: '↗' },
+  { title: 'Eat', description: 'Restaurants, local food and group dining', icon: '✳' },
+  { title: 'Experience', description: 'Tours, culture, nightlife and supporter activities', icon: '☆' },
+];
+
+export default function HomePage() {
+  return (
+    <main>
+      <header className="topbar">
+        <a className="brand" href="/">FANLINK<span>AFRICA</span></a>
+        <nav aria-label="Main navigation">
+          <a href="#discover">Discover</a>
+          <a href="#business">For businesses</a>
+          <a className="nav-cta" href="#join">Get started</a>
+        </nav>
+      </header>
+      <section className="hero">
+        <div className="hero-copy">
+          <p className="eyebrow">THE SUPPORTER EXPERIENCE, CONNECTED</p>
+          <h1>Your match.<br /><em>Your city.</em><br />Your experience.</h1>
+          <p className="intro">Find trusted places to stay, move, eat and explore — all in one place. Starting in Uganda. Built for East Africa.</p>
+          <div className="hero-actions">
+            <a className="primary-button" href="#discover">Explore experiences <span>→</span></a>
+            <a className="text-link" href="#business">List your business</a>
+          </div>
+          <div className="trust-line"><span className="pulse" /> A new way to experience East Africa</div>
+        </div>
+        <div className="hero-art" aria-label="Abstract illustration representing a stadium and destination experience">
+          <div className="sun" />
+          <div className="stadium"><div className="stadium-inner" /><div className="pitch" /></div>
+          <div className="art-tag tag-one">UGANDA · EAST AFRICA</div>
+          <div className="art-tag tag-two">DISCOVER MORE</div>
+        </div>
+      </section>
+      <section className="categories" id="discover">
+        <div className="section-heading">
+          <div><p className="eyebrow">MAKE THE MOST OF EVERY MOMENT</p><h2>Everything around<br />the beautiful game.</h2></div>
+          <p>More than a ticket. A complete destination experience, connected to the people who know it best.</p>
+        </div>
+        <div className="category-grid">
+          {categories.map((item) => (
+            <article className="category-card" key={item.title}>
+              <div className="category-icon">{item.icon}</div>
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+              <span className="card-arrow">↗</span>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section className="business-banner" id="business">
+        <div><p className="eyebrow">GROW WITH THE REGION</p><h2>Put your business<br />on the map.</h2><p>Reach supporters and travellers looking for their next great experience.</p></div>
+        <a className="light-button" href="mailto:partners@fanlink.africa">Become a partner <span>→</span></a>
+      </section>
+      <footer id="join"><a className="brand" href="/">FANLINK<span>AFRICA</span></a><p>Made for the moments beyond the match.</p><small>© {new Date().getFullYear()} FANLINK AFRICA. Independent marketplace; not an official tournament or confederation product.</small></footer>
+    </main>
+  );
+}
