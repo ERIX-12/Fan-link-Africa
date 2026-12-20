@@ -15,9 +15,9 @@ export default function HomePage() {
         <Link className="brand" href="/">FANLINK<span>AFRICA</span></Link>
         <nav aria-label="Main navigation">
           <Link href="/discover">Discover</Link>
-          <Link href="/business">For businesses</Link>
+          <Link href="/business/register">List your business</Link>
           <Link className="nav-signin" href="/login">Sign in</Link>
-          <Link className="nav-cta" href="/register">Create account</Link>
+          <Link className="nav-cta" href="/register">Supporter sign up</Link>
         </nav>
       </header>
       <section className="hero">
@@ -56,7 +56,7 @@ export default function HomePage() {
       </section>
       <section className="business-banner" id="business">
         <div><p className="eyebrow">GROW WITH THE REGION</p><h2>Put your business<br />on the map.</h2><p>Reach supporters and travellers looking for their next great experience.</p></div>
-        <Link className="light-button" href="/business/register">Become a partner <span>→</span></Link>
+        <Link className="light-button" href="/business/register">Apply to become a partner <span>→</span></Link>
       </section>
       <footer id="join"><Link className="brand" href="/">FANLINK<span>AFRICA</span></Link><p>Made for the moments beyond the match.</p><small>© {new Date().getFullYear()} FANLINK AFRICA. Independent marketplace; not an official tournament or confederation product.</small></footer>
     </main>
