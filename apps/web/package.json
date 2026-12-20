@@ -8,7 +8,9 @@
     "start": "next start --hostname 0.0.0.0",
     "lint": "tsc --noEmit",
     "test": "node -e \"console.log('Web tests are added with feature modules')\"",
-    "screenshots": "node scripts/capture-screenshots.mjs"
+    "screenshots": "node scripts/capture-screenshots.mjs",
+    "predev": "node scripts/generate-icons.mjs",
+    "prebuild": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "next": "^15.2.0",
