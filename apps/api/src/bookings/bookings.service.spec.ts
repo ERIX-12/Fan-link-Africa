@@ -10,7 +10,7 @@ describe('BookingsService', () => {
   const prisma = { $transaction: jest.fn((fn: (client: typeof tx) => unknown) => fn(tx)) };
   let service: BookingsService;
   const request = { listingId: 'listing-id', quantity: 1 };
-  beforeEach(() => { jest.clearAllMocks(); service = new BookingsService(prisma as never); tx.booking.findUnique.mockResolvedValue(null); });
+  beforeEach(() => { jest.clearAllMocks(); service = new BookingsService(prisma as never); tx.booking.findUnique.mockResolvedValue(null); tx.booking.findMany.mockResolvedValue([]); });
   it('rejects an unavailable listing', async () => {
     tx.listing.findFirst.mockResolvedValue(null);
     await expect(service.create('user-id', request, 'retry-key-123')).rejects.toBeInstanceOf(NotFoundException);
