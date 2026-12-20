@@ -1,0 +1,2 @@
+import {MemberWorkspace,Empty} from '@/components/workspaces';
+export default function Page(){return <MemberWorkspace kind='supporter' active='Profile' title='Your profile' description='Manage your identity and preferences for a smoother experience.'><Empty title='Your profile settings are coming together' body='Secure profile editing, verified contact details, privacy preferences and session controls will be connected before launch.' action='Sign in' href='/login'/></MemberWorkspace>}
