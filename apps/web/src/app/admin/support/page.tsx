@@ -1,0 +1,2 @@
+import {Workspace,Table} from '@/components/workspaces';
+export default function Page(){return <Workspace kind='admin' active='Support' eyebrow='CUSTOMER CARE' title='Support & disputes' description='Help supporters and providers resolve issues with a consistent case history.'><Table title='Support cases' columns={['Case','Customer','Topic','Priority','Status']} empty='Support intake, assignment, dispute workflows and response history are planned and not yet connected.'/></Workspace>}
