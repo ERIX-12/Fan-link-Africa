@@ -32,6 +32,17 @@ export class BusinessesService {
     return { ...business, listings: business.listings.map((item) => ({ ...item, priceMinor: item.priceMinor.toString() })) };
   }
 
+  async submitListing(userId: string, businessId: string, listingId: string) {
+    return this.prisma.$transaction(async tx => {
+      const listing = await tx.listing.findFirst({ where: { id: listingId, businessId, business: { status: BusinessStatus.VERIFIED, members: { some: { userId, role: 'OWNER' } } } }, select: { id: true, status: true } });
+      if (!listing) throw new NotFoundException('Listing not found');
+      if (listing.status !== ListingStatus.DRAFT && listing.status !== ListingStatus.PAUSED) throw new ConflictException('Only draft or paused listings can be submitted for review');
+      const updated = await tx.listing.update({ where: { id: listingId }, data: { status: ListingStatus.PENDING_REVIEW }, select: { id: true, title: true, status: true, updatedAt: true } });
+      await tx.auditLog.create({ data: { actorId: userId, action: 'LISTING_SUBMITTED_FOR_REVIEW', entityType: 'Listing', entityId: listingId, metadata: { businessId } } });
+      return updated;
+    });
+  }
+
   async listBookings(userId: string, businessId: string) {
     const membership = await this.prisma.businessMember.findFirst({ where: { businessId, userId }, select: { businessId: true } });
     if (!membership) throw new NotFoundException('Business not found');
