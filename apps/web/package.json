@@ -3,14 +3,12 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
-    "dev": "next dev --hostname 0.0.0.0",
-    "build": "next build",
+    "dev": "node scripts/generate-icons.mjs && next dev --hostname 0.0.0.0",
+    "build": "node scripts/generate-icons.mjs && next build",
     "start": "next start --hostname 0.0.0.0",
     "lint": "tsc --noEmit",
     "test": "node -e \"console.log('Web tests are added with feature modules')\"",
-    "screenshots": "node scripts/capture-screenshots.mjs",
-    "predev": "node scripts/generate-icons.mjs",
-    "prebuild": "node scripts/generate-icons.mjs"
+    "screenshots": "node scripts/capture-screenshots.mjs"
   },
   "dependencies": {
     "next": "^15.2.0",
