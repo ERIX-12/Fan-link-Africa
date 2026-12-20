@@ -1,9 +1,9 @@
-import { IsInt, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsInt, IsOptional, IsString, IsUUID, IsIn, Length, Max, MaxLength, Min, MinLength } from 'class-validator';
 export class CreateBusinessDto {
   @IsString() @MinLength(2) @MaxLength(180) legalName!: string;
   @IsString() @MinLength(2) @MaxLength(160) displayName!: string;
   @IsUUID() cityId!: string;
-  @IsString() @MaxLength(20) planCode!: 'MONTHLY' | 'ANNUAL';
+  @IsString() @IsIn(['STARTER_MONTHLY','STARTER_ANNUAL','GROWTH_MONTHLY','GROWTH_ANNUAL','PREMIUM_MONTHLY','PREMIUM_ANNUAL']) planCode!: 'STARTER_MONTHLY' | 'STARTER_ANNUAL' | 'GROWTH_MONTHLY' | 'GROWTH_ANNUAL' | 'PREMIUM_MONTHLY' | 'PREMIUM_ANNUAL';
   @IsOptional() @IsString() @MaxLength(254) email?: string;
   @IsOptional() @IsString() @MaxLength(30) phone?: string;
 }
