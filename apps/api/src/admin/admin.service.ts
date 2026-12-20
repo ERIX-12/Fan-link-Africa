@@ -13,6 +13,15 @@ export class AdminService {
   ]);
   return { users, businesses, pendingBusinesses, listings, pendingListings, bookings, pendingBookings };
  }
+ async finance() {
+  const [accounts,transactions,grouped] = await Promise.all([
+   this.prisma.ledgerAccount.findMany({orderBy:{code:'asc'},select:{id:true,code:true,name:true,currency:true}}),
+   this.prisma.ledgerTransaction.findMany({orderBy:{createdAt:'desc'},take:100,include:{entries:{include:{account:{select:{code:true,name:true,currency:true}}}}}}),
+   this.prisma.ledgerEntry.groupBy({by:['accountId','side'],_sum:{amountMinor:true}}),
+  ]);
+  return { accounts: accounts.map(a=>{const debit=grouped.find(g=>g.accountId===a.id&&g.side==='DEBIT')?._sum.amountMinor??0n;const credit=grouped.find(g=>g.accountId===a.id&&g.side==='CREDIT')?._sum.amountMinor??0n;return {...a,debitMinor:debit.toString(),creditMinor:credit.toString(),netMinor:(credit-debit).toString()};}), transactions:transactions.map(t=>({...t,entries:t.entries.map(e=>({...e,amountMinor:e.amountMinor.toString()}))})) };
+ }
+ listAudit() { return this.prisma.auditLog.findMany({orderBy:{createdAt:'desc'},take:200,select:{id:true,action:true,entityType:true,entityId:true,metadata:true,createdAt:true,actorId:true}}); }
  listUsers() { return this.prisma.user.findMany({ orderBy:{createdAt:'desc'}, take:200, select:{id:true,email:true,phone:true,role:true,status:true,createdAt:true,profile:{select:{fullName:true}}} }); }
  listListings(status?: ListingStatus) { return this.prisma.listing.findMany({ where: status ? {status} : {}, orderBy:{createdAt:'desc'}, take:200, select:{id:true,title:true,description:true,status:true,currency:true,priceMinor:true,createdAt:true,category:{select:{name:true}},business:{select:{id:true,displayName:true,status:true,city:{select:{name:true}}}},inventory:{select:{availableUnits:true}}} }).then(rows=>rows.map(row=>({...row,priceMinor:row.priceMinor.toString()}))); }
  async updateListingStatus(id:string,status:ListingStatus,actorId:string) { return this.prisma.$transaction(async tx=>{ const current=await tx.listing.findUnique({where:{id},select:{id:true,status:true,business:{select:{status:true}}}}); if(!current) throw new NotFoundException('Listing not found'); const allowed:Record<ListingStatus,ListingStatus[]>={DRAFT:['PENDING_REVIEW'],PENDING_REVIEW:['PUBLISHED','PAUSED'],PUBLISHED:['PAUSED','ARCHIVED'],PAUSED:['PENDING_REVIEW','PUBLISHED','ARCHIVED'],ARCHIVED:[]}; if(current.status!==status&&!allowed[current.status].includes(status)) throw new BadRequestException('This listing status transition is not permitted'); if(status===ListingStatus.PUBLISHED&&current.business.status!==BusinessStatus.VERIFIED) throw new BadRequestException('A verified business is required before publishing'); const updated=await tx.listing.update({where:{id},data:{status},select:{id:true,title:true,status:true,updatedAt:true}}); await tx.auditLog.create({data:{actorId,action:'LISTING_MODERATION_STATUS_UPDATED',entityType:'Listing',entityId:id,metadata:{from:current.status,to:status}}}); return updated; }); }
