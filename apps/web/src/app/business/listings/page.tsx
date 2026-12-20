@@ -43,9 +43,13 @@ export default function Page() {
       fetch('/api/catalog/categories'),
     ]);
     if (businessResponse.ok) {
-      const rows: Business[] = await businessResponse.json();
-      setBusinesses(rows);
-      if (!businessId && rows[0]) setBusinessId(rows[0].id);
+      const rows: {id:string;displayName:string;status:string}[] = await businessResponse.json();
+      const details = await Promise.all(rows.map(async business => {
+        const response = await fetch('/api/businesses/'+business.id, {credentials:'include'});
+        return response.ok ? await response.json() as Business : {...business,listings:[]};
+      }));
+      setBusinesses(details);
+      if (!businessId && details[0]) setBusinessId(details[0].id);
     }
     if (categoryResponse.ok) setCategories(await categoryResponse.json());
   }
