@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Workspace, Table } from '@/components/workspaces';
+import { Workspace } from '@/components/workspaces';
 
 type Business = {
   id: string;
@@ -35,7 +35,7 @@ export default function Page() {
   const [units, setUnits] = useState('1');
   const [currency, setCurrency] = useState('UGX');
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState('');
 
   async function load() {
     const [businessResponse, categoryResponse] = await Promise.all([
@@ -43,9 +43,13 @@ export default function Page() {
       fetch('/api/catalog/categories'),
     ]);
     if (businessResponse.ok) {
-      const rows: Business[] = await businessResponse.json();
-      setBusinesses(rows);
-      if (!businessId && rows[0]) setBusinessId(rows[0].id);
+      const rows: {id:string;displayName:string;status:string}[] = await businessResponse.json();
+      const details = await Promise.all(rows.map(async business => {
+        const response = await fetch('/api/businesses/'+business.id, {credentials:'include'});
+        return response.ok ? await response.json() as Business : {...business,listings:[]};
+      }));
+      setBusinesses(details);
+      if (!businessId && details[0]) setBusinessId(details[0].id);
     }
     if (categoryResponse.ok) setCategories(await categoryResponse.json());
   }
@@ -60,7 +64,7 @@ export default function Page() {
 
   async function create(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true);
+    setBusy('create');
     setMessage('');
     try {
       const response = await fetch(`/api/businesses/${businessId}/listings`, {
@@ -86,8 +90,16 @@ export default function Page() {
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Listing creation failed');
     } finally {
-      setBusy(false);
+      setBusy('');
     }
+  }
+
+  async function submitForReview(listingId: string) {
+    if (!businessId) return;
+    setBusy(listingId); setMessage('');
+    try { const response = await fetch('/api/businesses/'+businessId+'/listings/'+listingId+'/submit', { method:'POST', credentials:'include' }); const data = await response.json(); if(!response.ok) throw new Error(data.message ?? 'Unable to submit listing.'); setMessage('Listing submitted for moderation.'); await load(); }
+    catch(error) { setMessage(error instanceof Error ? error.message : 'Submission failed.'); }
+    finally { setBusy(''); }
   }
 
   return (
@@ -124,7 +136,7 @@ export default function Page() {
                 </label>
                 <label>Available units<input type="number" min="0" step="1" required value={units} onChange={(event) => setUnits(event.target.value)} /></label>
               </div>
-              <button className="primary-button" disabled={busy || selected?.status !== 'VERIFIED' || !categoryId}>{busy ? 'Saving…' : 'Save draft listing →'}</button>
+              <button className="primary-button" disabled={busy !== '' || selected?.status !== 'VERIFIED' || !categoryId}>{busy === 'create' ? 'Saving…' : 'Save draft listing →'}</button>
             </form>
           </>
         )}
@@ -133,13 +145,8 @@ export default function Page() {
       <section className="workspace-panel">
         <h2>Your listings</h2>
         {selected?.listings?.length ? (
-          <Table title="Current listings" columns={['Listing', 'Status', 'Price', 'Units']} empty="No listings found for this business." rows={selected.listings.map((listing) => [
-            listing.title,
-            listing.status,
-            `${listing.currency} ${fromMinorUnits(Number(listing.priceMinor), listing.currency).toLocaleString()}`,
-            String(listing.inventory?.availableUnits ?? 0),
-          ])} />
-        ) : <p>No listings found for this business.</p>}
+          <div className="workspace-table-wrap"><table><thead><tr><th>Listing</th><th>Status</th><th>Price</th><th>Units</th><th>Action</th></tr></thead><tbody>{selected.listings.map(listing=><tr key={listing.id}><td>{listing.title}</td><td>{listing.status}</td><td>{listing.currency} {fromMinorUnits(Number(listing.priceMinor),listing.currency).toLocaleString()}</td><td>{listing.inventory?.availableUnits??0}</td><td>{(listing.status==='DRAFT'||listing.status==='PAUSED')&&selected.status==='VERIFIED'?<button disabled={busy===listing.id} onClick={()=>submitForReview(listing.id)}>{busy===listing.id?'Submitting…':'Submit for review'}</button>:listing.status==='PENDING_REVIEW'?'Awaiting review':listing.status}</td></tr>)}</tbody></table></div>
+        ) : <p>No listings have been created for this business.</p>}
       </section>
     </Workspace>
   );

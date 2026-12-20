@@ -28,6 +28,19 @@ export class AuthService {
     const signature = createHmac('sha256', secret).update(`${header}.${payload}`).digest('base64url');
     return `${header}.${payload}.${signature}`;
   }
+  async changePassword(userId:string,currentPassword:string,newPassword:string) {
+    const user=await this.prisma.user.findUnique({where:{id:userId},select:{id:true,passwordHash:true}});
+    if(!user?.passwordHash||!(await this.verifyPassword(currentPassword,user.passwordHash)))throw new UnauthorizedException('Current password is incorrect');
+    if(currentPassword===newPassword)throw new UnauthorizedException('Choose a new password different from the current password');
+    await this.prisma.user.update({where:{id:userId},data:{passwordHash:await this.hashPassword(newPassword)}});
+    return {success:true};
+  }
+  getMe(userId: string) {
+    return this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, phone: true, role: true, status: true, createdAt: true, profile: { select: { fullName: true, countryCode: true, language: true } } } });
+  }
+  async updateProfile(userId: string, dto: { fullName?: string; language?: string }) {
+    return this.prisma.userProfile.upsert({ where: { userId }, create: { userId, fullName: dto.fullName?.trim(), language: dto.language ?? 'en' }, update: { ...(dto.fullName !== undefined ? { fullName: dto.fullName.trim() } : {}), ...(dto.language !== undefined ? { language: dto.language } : {}) }, select: { fullName: true, countryCode: true, language: true, updatedAt: true } });
+  }
   async register(dto: RegisterDto) {
     const email = dto.email.trim().toLowerCase();
     if (await this.prisma.user.findUnique({ where: { email }, select: { id: true } })) throw new ConflictException('An account with this email already exists');

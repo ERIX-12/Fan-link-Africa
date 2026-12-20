@@ -59,6 +59,20 @@ enum BusinessLeadStatus {
   QUALIFIED
   DECLINED
 }
+enum PartnerCampaignStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  ACTIVE
+  COMPLETED
+  REJECTED
+}
+enum SupportTicketStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
 enum LedgerEntrySide {
   DEBIT
   CREDIT
@@ -76,6 +90,9 @@ model User {
   profile      UserProfile?
   memberships  BusinessMember[]
   bookings     Booking[]
+  favorites    Favorite[]
+  supportTickets SupportTicket[]
+  partnerCampaigns PartnerCampaign[]
 }
 
 model UserProfile {
@@ -153,6 +170,7 @@ model Listing {
   category     Category      @relation(fields: [categoryId], references: [id])
   bookingItems BookingItem[]
   inventory    ListingInventory?
+  favorites    Favorite[]
   @@index([status, categoryId])
   @@index([businessId, status])
 }
@@ -193,6 +211,49 @@ model BookingItem {
   lineTotalMinor BigInt
   booking        Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   listing        Listing @relation(fields: [listingId], references: [id])
+}
+
+model PartnerCampaign {
+  id          String               @id @default(uuid()) @db.Uuid
+  userId      String               @db.Uuid
+  name        String
+  objective   String
+  region      String
+  startsAt    DateTime?
+  endsAt      DateTime?
+  budgetMinor BigInt
+  currency    String               @db.Char(3)
+  status      PartnerCampaignStatus @default(DRAFT)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model SupportTicket {
+  id        String              @id @default(uuid()) @db.Uuid
+  userId    String?             @db.Uuid
+  name      String
+  email     String
+  subject   String
+  message   String
+  status    SupportTicketStatus @default(NEW)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  user      User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  @@index([status, createdAt])
+  @@index([email, createdAt])
+}
+
+model Favorite {
+  userId    String   @db.Uuid
+  listingId String   @db.Uuid
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  @@id([userId, listingId])
+  @@index([userId, createdAt])
 }
 
 model Payment {

@@ -1,4 +1,5 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, UserRole, AccountStatus } from '@prisma/client';
+import { randomBytes, scryptSync } from 'node:crypto';
 
 const prisma = new PrismaClient();
 
@@ -49,6 +50,24 @@ async function main() {
       update: { name: category.name },
       create: category,
     });
+  }
+
+  const adminEmail = process.env.FANLINK_ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.FANLINK_ADMIN_PASSWORD;
+  if (Boolean(adminEmail) !== Boolean(adminPassword)) {
+    throw new Error('Set both FANLINK_ADMIN_EMAIL and FANLINK_ADMIN_PASSWORD to bootstrap the first administrator.');
+  }
+  if (adminEmail && adminPassword) {
+    if (adminPassword.length < 16 || adminPassword.length > 128) throw new Error('FANLINK_ADMIN_PASSWORD must be 16–128 characters.');
+    const existing = await prisma.user.findUnique({ where: { email: adminEmail }, select: { id: true, role: true } });
+    if (!existing) {
+      const salt = randomBytes(16).toString('hex');
+      const digest = scryptSync(adminPassword, salt, 64).toString('hex');
+      await prisma.user.create({ data: { email: adminEmail, role: UserRole.ADMIN, status: AccountStatus.ACTIVE, passwordHash: `scrypt:${salt}:${digest}`, profile: { create: { fullName: process.env.FANLINK_ADMIN_NAME?.trim() || 'Platform Administrator', countryCode: 'UG' } } } });
+      console.log('FANLINK initial administrator created.');
+    } else if (existing.role !== UserRole.ADMIN) {
+      throw new Error('FANLINK_ADMIN_EMAIL already belongs to a non-administrator account; refusing to elevate it automatically.');
+    }
   }
 }
 

@@ -1,0 +1,2 @@
+import {IsDateString,IsInt,IsOptional,IsString,Length,Max,MaxLength,Min,MinLength} from 'class-validator';
+export class CreatePartnerCampaignDto { @IsString() @MinLength(3) @MaxLength(140) name!:string; @IsString() @MinLength(10) @MaxLength(3000) objective!:string; @IsString() @MinLength(2) @MaxLength(100) region!:string; @IsOptional() @IsDateString() startsAt?:string; @IsOptional() @IsDateString() endsAt?:string; @IsInt() @Min(0) @Max(1000000000000) budgetMinor!:number; @IsString() @Length(3,3) currency!:string; }

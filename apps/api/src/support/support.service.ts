@@ -1,0 +1,2 @@
+import { Injectable } from '@nestjs/common';import { PrismaService } from '../prisma/prisma.service';import { CreateSupportTicketDto } from './support.dto';
+@Injectable() export class SupportService { constructor(private readonly prisma:PrismaService){} create(dto:CreateSupportTicketDto){return this.prisma.supportTicket.create({data:{name:dto.name.trim(),email:dto.email.trim().toLowerCase(),subject:dto.subject.trim(),message:dto.message.trim()},select:{id:true,name:true,email:true,subject:true,status:true,createdAt:true}});} }

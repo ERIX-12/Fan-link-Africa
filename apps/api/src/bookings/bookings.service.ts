@@ -9,6 +9,7 @@ export class BookingsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(userId: string, dto: CreateBookingDto, idempotencyKey: string) {
+    await this.expirePending();
     try {
       return await this.prisma.$transaction(async (tx) => {
         const existing = await tx.booking.findUnique({
@@ -50,6 +51,28 @@ export class BookingsService {
       }
       throw error;
     }
+  }
+
+  async cancel(userId: string, bookingId: string) {
+    return this.prisma.$transaction(async tx => {
+      const booking = await tx.booking.findFirst({ where: { id: bookingId, userId }, include: { items: { select: { listingId: true, quantity: true } } } });
+      if (!booking) throw new NotFoundException('Booking not found');
+      if (booking.status !== BookingStatus.PENDING_PAYMENT) throw new ConflictException('Only unpaid pending reservations can be cancelled');
+      const changed = await tx.booking.updateMany({ where: { id: bookingId, userId, status: BookingStatus.PENDING_PAYMENT }, data: { status: BookingStatus.CANCELLED } });
+      if (changed.count !== 1) throw new ConflictException('Booking status changed. Refresh and try again.');
+      for (const item of booking.items) await tx.listingInventory.update({ where: { listingId: item.listingId }, data: { availableUnits: { increment: item.quantity } } });
+      await tx.auditLog.create({ data: { actorId: userId, action: 'BOOKING_CANCELLED', entityType: 'Booking', entityId: bookingId, metadata: { reference: booking.reference } } });
+      return { id: booking.id, reference: booking.reference, status: BookingStatus.CANCELLED };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }
+
+  async listMine(userId: string) {
+    await this.expirePending();
+    const bookings = await this.prisma.booking.findMany({
+      where: { userId }, orderBy: { createdAt: 'desc' }, take: 100,
+      include: { items: { include: { listing: { select: { title: true, business: { select: { displayName: true, city: { select: { name: true } } } }, category: { select: { name: true } } } } } } },
+    });
+    return bookings.map((booking) => ({ ...booking, subtotalMinor: booking.subtotalMinor.toString(), totalMinor: booking.totalMinor.toString(), items: booking.items.map((item) => ({ ...item, unitPriceMinor: item.unitPriceMinor.toString(), lineTotalMinor: item.lineTotalMinor.toString() })) }));
   }
 
   async expirePending(now = new Date()) {

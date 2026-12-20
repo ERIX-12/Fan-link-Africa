@@ -12,6 +12,8 @@ export class BusinessesController {
   @Post() create(@Body() dto: CreateBusinessDto, @Req() req: AuthenticatedRequest) { return this.businesses.create(req.user.id, dto); }
   @Get('mine') listMine(@Req() req: AuthenticatedRequest) { return this.businesses.listMine(req.user.id); }
   @Get(':id') getMine(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) { return this.businesses.getMine(req.user.id, id); }
+  @Post(':id/listings/:listingId/submit') submitListing(@Param('id', ParseUUIDPipe) id: string, @Param('listingId', ParseUUIDPipe) listingId: string, @Req() req: AuthenticatedRequest) { return this.businesses.submitListing(req.user.id, id, listingId); }
+  @Get(':id/bookings') listBookings(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) { return this.businesses.listBookings(req.user.id, id); }
   @Post(':id/listings') createListing(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CreateListingDto, @Req() req: AuthenticatedRequest) { return this.businesses.createListing(req.user.id, id, dto); }
   @Patch(':id/listings/:listingId/inventory') updateInventory(@Param('id', ParseUUIDPipe) id: string, @Param('listingId', ParseUUIDPipe) listingId: string, @Body() dto: UpdateInventoryDto, @Req() req: AuthenticatedRequest) { return this.businesses.updateInventory(req.user.id, id, listingId, dto.availableUnits); }
 }

@@ -32,6 +32,26 @@ export class BusinessesService {
     return { ...business, listings: business.listings.map((item) => ({ ...item, priceMinor: item.priceMinor.toString() })) };
   }
 
+  async submitListing(userId: string, businessId: string, listingId: string) {
+    return this.prisma.$transaction(async tx => {
+      const listing = await tx.listing.findFirst({ where: { id: listingId, businessId, business: { status: BusinessStatus.VERIFIED, members: { some: { userId, role: 'OWNER' } } } }, select: { id: true, status: true } });
+      if (!listing) throw new NotFoundException('Listing not found');
+      if (listing.status !== ListingStatus.DRAFT && listing.status !== ListingStatus.PAUSED) throw new ConflictException('Only draft or paused listings can be submitted for review');
+      const updated = await tx.listing.update({ where: { id: listingId }, data: { status: ListingStatus.PENDING_REVIEW }, select: { id: true, title: true, status: true, updatedAt: true } });
+      await tx.auditLog.create({ data: { actorId: userId, action: 'LISTING_SUBMITTED_FOR_REVIEW', entityType: 'Listing', entityId: listingId, metadata: { businessId } } });
+      return updated;
+    });
+  }
+
+  async listBookings(userId: string, businessId: string) {
+    const membership = await this.prisma.businessMember.findFirst({ where: { businessId, userId }, select: { businessId: true } });
+    if (!membership) throw new NotFoundException('Business not found');
+    const rows = await this.prisma.booking.findMany({ where: { items: { some: { listing: { businessId } } } }, orderBy: { createdAt: 'desc' }, take: 200,
+      include: { user: { select: { email: true, profile: { select: { fullName: true } } } }, items: { where: { listing: { businessId } }, include: { listing: { select: { title: true } } } } },
+    });
+    return rows.map(row => ({ ...row, subtotalMinor: row.subtotalMinor.toString(), totalMinor: row.totalMinor.toString(), items: row.items.map(item => ({ ...item, unitPriceMinor: item.unitPriceMinor.toString(), lineTotalMinor: item.lineTotalMinor.toString() })) }));
+  }
+
   async createListing(userId: string, businessId: string, dto: CreateListingDto) {
     return this.prisma.$transaction(async (tx) => {
       const business = await tx.business.findFirst({ where: { id: businessId, members: { some: { userId, role: 'OWNER' } } }, select: { id: true, status: true } });
