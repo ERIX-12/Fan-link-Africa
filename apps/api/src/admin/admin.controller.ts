@@ -13,6 +13,8 @@ type AuthenticatedRequest = Request & { user: { id: string; role: string } };
 export class AdminController {
  constructor(private readonly admin: AdminService) {}
  @Get('overview') overview() { return this.admin.overview(); }
+ @Get('finance') finance() { return this.admin.finance(); }
+ @Get('audit') audit() { return this.admin.listAudit(); }
  @Get('users') listUsers() { return this.admin.listUsers(); }
  @Get('listings') listListings(@Query('status') status?: ListingStatus) { return this.admin.listListings(status); }
  @Patch('listings/:id/status') updateListingStatus(@Param('id', ParseUUIDPipe) id:string, @Body() dto:UpdateListingStatusDto, @Req() req:AuthenticatedRequest) { return this.admin.updateListingStatus(id,dto.status,req.user.id); }
