@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Workspace, Table } from '@/components/workspaces';
+import { Workspace } from '@/components/workspaces';
 
 type Business = {
   id: string;
@@ -90,6 +90,14 @@ export default function Page() {
     }
   }
 
+  async function submitForReview(listingId: string) {
+    if (!businessId) return;
+    setBusy(listingId); setMessage('');
+    try { const response = await fetch('/api/businesses/'+businessId+'/listings/'+listingId+'/submit', { method:'POST', credentials:'include' }); const data = await response.json(); if(!response.ok) throw new Error(data.message ?? 'Unable to submit listing.'); setMessage('Listing submitted for moderation.'); await load(); }
+    catch(error) { setMessage(error instanceof Error ? error.message : 'Submission failed.'); }
+    finally { setBusy(''); }
+  }
+
   return (
     <Workspace kind="business" active="Listings" eyebrow="YOUR OFFERINGS" title="Listings" description="Create clear offers that help supporters choose with confidence.">
       <section className="workspace-panel">
@@ -133,13 +141,8 @@ export default function Page() {
       <section className="workspace-panel">
         <h2>Your listings</h2>
         {selected?.listings?.length ? (
-          <Table title="Current listings" columns={['Listing', 'Status', 'Price', 'Units']} empty="No listings found for this business." rows={selected.listings.map((listing) => [
-            listing.title,
-            listing.status,
-            `${listing.currency} ${fromMinorUnits(Number(listing.priceMinor), listing.currency).toLocaleString()}`,
-            String(listing.inventory?.availableUnits ?? 0),
-          ])} />
-        ) : <p>No listings found for this business.</p>}
+          <div className="workspace-table-wrap"><table><thead><tr><th>Listing</th><th>Status</th><th>Price</th><th>Units</th><th>Action</th></tr></thead><tbody>{selected.listings.map(listing=><tr key={listing.id}><td>{listing.title}</td><td>{listing.status}</td><td>{listing.currency} {fromMinorUnits(Number(listing.priceMinor),listing.currency).toLocaleString()}</td><td>{listing.inventory?.availableUnits??0}</td><td>{(listing.status==='DRAFT'||listing.status==='PAUSED')&&selected.status==='VERIFIED'?<button disabled={busy===listing.id} onClick={()=>submitForReview(listing.id)}>{busy===listing.id?'Submitting…':'Submit for review'}</button>:listing.status==='PENDING_REVIEW'?'Awaiting review':listing.status}</td></tr>)}</tbody></table></div>
+        ) : <p>No listings have been created for this business.</p>}
       </section>
     </Workspace>
   );
