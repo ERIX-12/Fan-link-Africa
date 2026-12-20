@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PasswordInput } from '@/components/password-input';
 
@@ -11,6 +11,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('registered') === '1') {
+      setNotice('Your supporter account has been created. Sign in to continue.');
+    }
+  }, []);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,6 +53,7 @@ export default function LoginPage() {
           <div className="auth-forgot-row"><Link href="/forgot-password">Forgot password?</Link></div>
           <button className="primary-button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in →'}</button>
         </form>
+        {notice && <p className="form-message" role="status">{notice}</p>}
         {message && <p className="form-error" role="alert">{message}</p>}
         <p className="auth-switch">New to FANLINK? <Link href="/register">Create an account</Link></p>
         <Link className="back-link" href="/">← Back to home</Link>

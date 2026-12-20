@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { PasswordInput } from '@/components/password-input';
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -24,7 +26,7 @@ export default function RegisterPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(', ') : data.message ?? 'Registration failed');
-      setMessage('Your account request was received. Account activation and email verification must be completed before sign-in.');
+      router.push('/login?registered=1');
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Registration failed');
     } finally {
