@@ -11,3 +11,5 @@ export class LoginDto {
 }
 
 export class UpdateProfileDto { @IsOptional() @IsString() @MinLength(2) @MaxLength(100) fullName?: string; @IsOptional() @IsString() @MaxLength(10) language?: string; }
+
+export class ChangePasswordDto { @IsString() @MinLength(10) @MaxLength(128) currentPassword!: string; @IsString() @MinLength(10) @MaxLength(128) newPassword!: string; }
