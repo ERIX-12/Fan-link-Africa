@@ -24,7 +24,7 @@ export class BookingsService {
         }
 
         const listing = await tx.listing.findFirst({
-          where: { id: dto.listingId, status: ListingStatus.PUBLISHED, business: { status: BusinessStatus.VERIFIED } },
+          where: { id: dto.listingId, status: ListingStatus.PUBLISHED, business: { status: BusinessStatus.VERIFIED, subscriptions: { some: { status: 'ACTIVE', startsAt: { lte: new Date() }, endsAt: { gt: new Date() } } } } },
           select: { id: true, currency: true, priceMinor: true, title: true },
         });
         if (!listing) throw new NotFoundException('Published listing not found');
