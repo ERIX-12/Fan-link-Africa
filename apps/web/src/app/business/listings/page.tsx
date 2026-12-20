@@ -133,7 +133,7 @@ export default function Page() {
       <section className="workspace-panel">
         <h2>Your listings</h2>
         {selected?.listings?.length ? (
-          <Table title="Current listings" columns={['Listing', 'Status', 'Price', 'Units']} rows={selected.listings.map((listing) => [
+          <Table title="Current listings" columns={['Listing', 'Status', 'Price', 'Units']} empty="No listings found for this business." rows={selected.listings.map((listing) => [
             listing.title,
             listing.status,
             `${listing.currency} ${fromMinorUnits(Number(listing.priceMinor), listing.currency).toLocaleString()}`,
