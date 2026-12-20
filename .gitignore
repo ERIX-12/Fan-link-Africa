@@ -11,3 +11,6 @@ coverage
 
 # Generated browser screenshots
 screenshots/
+
+# TypeScript incremental build artefacts
+*.tsbuildinfo
