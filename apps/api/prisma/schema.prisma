@@ -7,55 +7,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum AccountStatus {
-  PENDING
-  ACTIVE
-  SUSPENDED
-  CLOSED
-}
-enum BusinessStatus {
-  DRAFT
-  PENDING_VERIFICATION
-  VERIFIED
-  REJECTED
-  SUSPENDED
-}
-enum ListingStatus {
-  DRAFT
-  PENDING_REVIEW
-  PUBLISHED
-  PAUSED
-  ARCHIVED
-}
-enum BookingStatus {
-  PENDING_PAYMENT
-  CONFIRMED
-  CANCELLED
-  EXPIRED
-  COMPLETED
-  REFUND_PENDING
-  REFUNDED
-}
-enum PaymentStatus {
-  INITIATED
-  PENDING
-  SUCCEEDED
-  FAILED
-  CANCELLED
-  REFUND_PENDING
-  PARTIALLY_REFUNDED
-  REFUNDED
-}
-enum LedgerEntrySide {
-  DEBIT
-  CREDIT
-}
+enum AccountStatus { PENDING ACTIVE SUSPENDED CLOSED }
+enum UserRole { SUPPORTER BUSINESS_OWNER BUSINESS_STAFF ADMIN }
+enum BusinessStatus { DRAFT PENDING_VERIFICATION VERIFIED REJECTED SUSPENDED }
+enum ListingStatus { DRAFT PENDING_REVIEW PUBLISHED PAUSED ARCHIVED }
+enum BookingStatus { PENDING_PAYMENT CONFIRMED CANCELLED EXPIRED COMPLETED REFUND_PENDING REFUNDED }
+enum PaymentStatus { INITIATED PENDING SUCCEEDED FAILED CANCELLED REFUND_PENDING PARTIALLY_REFUNDED REFUNDED }
+enum LedgerEntrySide { DEBIT CREDIT }
 
 model User {
   id           String        @id @default(uuid()) @db.Uuid
   email        String?       @unique
   phone        String?       @unique
   passwordHash String?
+  role         UserRole      @default(SUPPORTER)
   status       AccountStatus @default(PENDING)
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
@@ -214,14 +179,14 @@ model LedgerTransaction {
 }
 
 model LedgerEntry {
-  id            String           @id @default(uuid()) @db.Uuid
-  transactionId String           @db.Uuid
-  accountId     String           @db.Uuid
+  id            String            @id @default(uuid()) @db.Uuid
+  transactionId String            @db.Uuid
+  accountId     String            @db.Uuid
   side          LedgerEntrySide
   amountMinor   BigInt
-  createdAt     DateTime         @default(now())
+  createdAt     DateTime          @default(now())
   transaction   LedgerTransaction @relation(fields: [transactionId], references: [id])
-  account       LedgerAccount    @relation(fields: [accountId], references: [id])
+  account       LedgerAccount     @relation(fields: [accountId], references: [id])
   @@index([accountId, createdAt])
 }
 
