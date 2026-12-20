@@ -36,7 +36,7 @@ export class AuthService {
         profile: { create: { fullName: dto.fullName.trim(), countryCode: 'UG' } } },
       select: { id: true, email: true, role: true, status: true, createdAt: true },
     });
-    return { user, accessToken: this.issueToken(user), tokenType: 'Bearer', expiresIn: 43200 };
+    return { user, activationRequired: true, message: 'Account activation is required before sign-in.' };
   }
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email.trim().toLowerCase() } });

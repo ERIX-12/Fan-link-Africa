@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start --hostname 0.0.0.0",
     "lint": "tsc --noEmit",
-    "test": "node -e \"console.log('Web tests are added with feature modules')\""
+    "test": "node -e \"console.log('Web tests are added with feature modules')\"",
+    "screenshots": "node scripts/capture-screenshots.mjs"
   },
   "dependencies": {
     "next": "^15.2.0",
@@ -18,6 +19,7 @@
     "@types/node": "^22.13.0",
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
+    "playwright-core": "^1.66.1",
     "typescript": "^5.7.3"
   }
 }

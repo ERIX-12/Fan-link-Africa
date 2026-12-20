@@ -18,4 +18,4 @@ COPY --from=build /workspace/node_modules ./node_modules
 COPY --from=build /workspace/apps/api ./apps/api
 WORKDIR /workspace/apps/api
 EXPOSE 4000
-CMD ["pnpm", "start"]
+CMD ["sh", "-c", "pnpm prisma:migrate:deploy && pnpm start"]
