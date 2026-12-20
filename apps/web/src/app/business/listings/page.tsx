@@ -35,7 +35,7 @@ export default function Page() {
   const [units, setUnits] = useState('1');
   const [currency, setCurrency] = useState('UGX');
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState('');
 
   async function load() {
     const [businessResponse, categoryResponse] = await Promise.all([
@@ -60,7 +60,7 @@ export default function Page() {
 
   async function create(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true);
+    setBusy('create');
     setMessage('');
     try {
       const response = await fetch(`/api/businesses/${businessId}/listings`, {
@@ -86,7 +86,7 @@ export default function Page() {
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Listing creation failed');
     } finally {
-      setBusy(false);
+      setBusy('');
     }
   }
 
@@ -132,7 +132,7 @@ export default function Page() {
                 </label>
                 <label>Available units<input type="number" min="0" step="1" required value={units} onChange={(event) => setUnits(event.target.value)} /></label>
               </div>
-              <button className="primary-button" disabled={busy || selected?.status !== 'VERIFIED' || !categoryId}>{busy ? 'Saving…' : 'Save draft listing →'}</button>
+              <button className="primary-button" disabled={busy !== '' || selected?.status !== 'VERIFIED' || !categoryId}>{busy === 'create' ? 'Saving…' : 'Save draft listing →'}</button>
             </form>
           </>
         )}
