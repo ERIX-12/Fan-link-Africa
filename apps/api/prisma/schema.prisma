@@ -1,0 +1,200 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountStatus { PENDING ACTIVE SUSPENDED CLOSED }
+enum BusinessStatus { DRAFT PENDING_VERIFICATION VERIFIED REJECTED SUSPENDED }
+enum ListingStatus { DRAFT PENDING_REVIEW PUBLISHED PAUSED ARCHIVED }
+enum BookingStatus { PENDING_PAYMENT CONFIRMED CANCELLED EXPIRED COMPLETED REFUND_PENDING REFUNDED }
+enum PaymentStatus { INITIATED PENDING SUCCEEDED FAILED CANCELLED REFUND_PENDING PARTIALLY_REFUNDED REFUNDED }
+enum LedgerEntrySide { DEBIT CREDIT }
+
+model User {
+  id           String        @id @default(uuid()) @db.Uuid
+  email        String?       @unique
+  phone        String?       @unique
+  passwordHash String?
+  status       AccountStatus @default(PENDING)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  profile      UserProfile?
+  memberships  BusinessMember[]
+  bookings     Booking[]
+}
+
+model UserProfile {
+  userId      String   @id @db.Uuid
+  fullName    String?
+  countryCode String?  @db.Char(2)
+  language    String   @default("en")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Country {
+  id              String   @id @default(uuid()) @db.Uuid
+  iso2            String   @unique @db.Char(2)
+  name            String
+  defaultCurrency String   @db.Char(3)
+  cities          City[]
+}
+
+model City {
+  id         String     @id @default(uuid()) @db.Uuid
+  countryId  String     @db.Uuid
+  name       String
+  timezone   String
+  country    Country    @relation(fields: [countryId], references: [id])
+  businesses Business[]
+  @@unique([countryId, name])
+}
+
+model Business {
+  id          String         @id @default(uuid()) @db.Uuid
+  legalName   String
+  displayName String
+  status      BusinessStatus @default(DRAFT)
+  email       String?
+  phone       String?
+  cityId      String         @db.Uuid
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  city        City           @relation(fields: [cityId], references: [id])
+  members     BusinessMember[]
+  listings    Listing[]
+}
+
+model BusinessMember {
+  businessId String   @db.Uuid
+  userId     String   @db.Uuid
+  role       String
+  createdAt  DateTime @default(now())
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([businessId, userId])
+}
+
+model Category {
+  id       String    @id @default(uuid()) @db.Uuid
+  slug     String    @unique
+  name     String
+  listings Listing[]
+}
+
+model Listing {
+  id           String        @id @default(uuid()) @db.Uuid
+  businessId   String        @db.Uuid
+  categoryId   String        @db.Uuid
+  title        String
+  description  String?
+  status       ListingStatus @default(DRAFT)
+  currency     String        @db.Char(3)
+  priceMinor   BigInt
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  business     Business      @relation(fields: [businessId], references: [id])
+  category     Category      @relation(fields: [categoryId], references: [id])
+  bookingItems BookingItem[]
+  @@index([status, categoryId])
+  @@index([businessId, status])
+}
+
+model Booking {
+  id            String        @id @default(uuid()) @db.Uuid
+  reference     String        @unique
+  userId        String        @db.Uuid
+  status        BookingStatus @default(PENDING_PAYMENT)
+  currency      String        @db.Char(3)
+  subtotalMinor BigInt
+  totalMinor    BigInt
+  expiresAt     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  user          User          @relation(fields: [userId], references: [id])
+  items         BookingItem[]
+  payments      Payment[]
+  @@index([userId, createdAt])
+  @@index([status, expiresAt])
+}
+
+model BookingItem {
+  id             String  @id @default(uuid()) @db.Uuid
+  bookingId      String  @db.Uuid
+  listingId      String  @db.Uuid
+  quantity       Int
+  unitPriceMinor BigInt
+  lineTotalMinor BigInt
+  booking        Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  listing        Listing @relation(fields: [listingId], references: [id])
+}
+
+model Payment {
+  id                String        @id @default(uuid()) @db.Uuid
+  bookingId         String        @db.Uuid
+  provider          String
+  providerReference String?
+  idempotencyKey    String        @unique
+  status            PaymentStatus @default(INITIATED)
+  amountMinor       BigInt
+  currency          String        @db.Char(3)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  booking           Booking       @relation(fields: [bookingId], references: [id])
+  events            PaymentEvent[]
+  @@index([provider, providerReference])
+}
+
+model PaymentEvent {
+  id              String   @id @default(uuid()) @db.Uuid
+  paymentId       String   @db.Uuid
+  providerEventId String   @unique
+  payloadHash     String
+  receivedAt      DateTime @default(now())
+  payment         Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+}
+
+model LedgerAccount {
+  id       String        @id @default(uuid()) @db.Uuid
+  code     String        @unique
+  name     String
+  currency String        @db.Char(3)
+  entries  LedgerEntry[]
+}
+
+model LedgerTransaction {
+  id          String        @id @default(uuid()) @db.Uuid
+  reference   String        @unique
+  description String
+  postedAt    DateTime?
+  createdAt   DateTime      @default(now())
+  entries     LedgerEntry[]
+}
+
+model LedgerEntry {
+  id            String           @id @default(uuid()) @db.Uuid
+  transactionId String           @db.Uuid
+  accountId     String           @db.Uuid
+  side          LedgerEntrySide
+  amountMinor   BigInt
+  createdAt     DateTime         @default(now())
+  transaction   LedgerTransaction @relation(fields: [transactionId], references: [id])
+  account       LedgerAccount    @relation(fields: [accountId], references: [id])
+  @@index([accountId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  @@index([entityType, entityId, createdAt])
+}
