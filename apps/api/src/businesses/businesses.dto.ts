@@ -3,6 +3,7 @@ export class CreateBusinessDto {
   @IsString() @MinLength(2) @MaxLength(180) legalName!: string;
   @IsString() @MinLength(2) @MaxLength(160) displayName!: string;
   @IsUUID() cityId!: string;
+  @IsString() @MaxLength(20) planCode!: 'MONTHLY' | 'ANNUAL';
   @IsOptional() @IsString() @MaxLength(254) email?: string;
   @IsOptional() @IsString() @MaxLength(30) phone?: string;
 }
