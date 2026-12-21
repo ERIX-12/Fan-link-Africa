@@ -5,7 +5,7 @@ import {Workspace,Metrics} from '@/components/workspaces';
 type Row={
  id:string;status:string;createdAt:string;startsAt?:string|null;endsAt?:string|null;activationNote?:string|null;
  plan:{code:string;name:string;tier:string;interval:string;priceMinor:string|null;currency:string};
- business:{id:string;displayName:string;legalName:string;status:string;email?:string|null;phone?:string|null;city:{name:string};members:{user:{id:string;email?:string|null;status:string}}[]}
+ business:{id:string;displayName:string;legalName:string;status:string;email?:string|null;phone?:string|null;city:{name:string;district?:{name:string}|null};members:{user:{id:string;email?:string|null;status:string}}[]}
 };
 type ApiError={message?:string|string[]};
 type Feedback={kind:'success'|'error';title:string;detail:string};
