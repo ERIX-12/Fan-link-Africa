@@ -99,6 +99,20 @@ enum LedgerEntrySide {
   CREDIT
 }
 
+enum AutomationJobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum AutomationTaskType {
+  BUSINESS_ONBOARDING_REVIEW
+  CUSTOMER_JOURNEY_QA
+  ADMIN_REVIEW_ASSISTANCE
+  SUPPORT_RESPONSE_DRAFT
+}
+
 model User {
   id           String        @id @default(uuid()) @db.Uuid
   email        String?       @unique
@@ -115,6 +129,7 @@ model User {
   supportTickets SupportTicket[]
   partnerCampaigns PartnerCampaign[]
   passwordResetTokens PasswordResetToken[]
+  automationJobs AutomationJob[]
 }
 
 model UserProfile {
@@ -427,4 +442,23 @@ model PasswordResetToken {
   createdAt DateTime  @default(now())
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, expiresAt])
+}
+
+
+model AutomationJob {
+  id             String              @id @default(uuid()) @db.Uuid
+  actorId        String              @db.Uuid
+  taskType       AutomationTaskType
+  status         AutomationJobStatus @default(QUEUED)
+  requestMetadata Json?
+  resultSummary  String?             @db.Text
+  resultJson     Json?
+  failureReason  String?             @db.VarChar(500)
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  actor          User                @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([status, createdAt])
+  @@index([actorId, createdAt])
 }
