@@ -101,6 +101,7 @@ enum LedgerEntrySide {
 
 enum AutomationJobStatus {
   QUEUED
+  BLOCKED
   RUNNING
   SUCCEEDED
   FAILED
