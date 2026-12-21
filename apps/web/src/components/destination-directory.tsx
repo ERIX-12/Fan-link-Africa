@@ -53,7 +53,7 @@ export function DestinationDirectory({ section }: { section: DirectoryKey }) {
       .catch(error => { if (active) setPlacesError(error instanceof Error ? error.message : 'Unable to load destination information.'); })
       .finally(() => { if (active) setLoadingPlaces(false); });
     return () => { active = false; };
-  }, []);
+  }, [section]);
 
   return <SupporterAccessGate><main className="app-page destination-page">
     <header className="topbar"><Link className="brand" href="/">FANLINK<span>AFRICA</span></Link><nav><Link href="/discover">Discover</Link><Link href="/map">Explore map</Link><Link href="/dashboard/bookings">My bookings</Link><Link href="/business/register">For businesses</Link><Link className="nav-cta" href="/login">Sign in</Link></nav></header>
