@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { AccountStatus, BusinessLeadStatus, BusinessStatus, ListingStatus, PartnerCampaignStatus, SupportTicketStatus } from '@prisma/client';
+import { AccountStatus, BusinessLeadStatus, BusinessStatus, DestinationStatus, ListingStatus, PartnerCampaignStatus, SupportTicketStatus } from '@prisma/client';
 import { BookingsService } from '../bookings/bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
 @Injectable()
@@ -29,6 +29,49 @@ export class AdminService {
  listUsers() { return this.prisma.user.findMany({ orderBy:{createdAt:'desc'}, take:200, select:{id:true,email:true,phone:true,role:true,status:true,createdAt:true,profile:{select:{fullName:true}}} }); }
  listListings(status?: ListingStatus) { return this.prisma.listing.findMany({ where: status ? {status} : {}, orderBy:{createdAt:'desc'}, take:200, select:{id:true,title:true,description:true,status:true,currency:true,priceMinor:true,createdAt:true,category:{select:{name:true}},business:{select:{id:true,displayName:true,status:true,city:{select:{name:true}}}},inventory:{select:{availableUnits:true}}} }).then(rows=>rows.map(row=>({...row,priceMinor:row.priceMinor.toString()}))); }
  async updateListingStatus(id:string,status:ListingStatus,actorId:string) { return this.prisma.$transaction(async tx=>{ const current=await tx.listing.findUnique({where:{id},select:{id:true,status:true,businessId:true,business:{select:{status:true}}}}); if(!current) throw new NotFoundException('Listing not found'); const allowed:Record<ListingStatus,ListingStatus[]>={DRAFT:['PENDING_REVIEW'],PENDING_REVIEW:['PUBLISHED','PAUSED'],PUBLISHED:['PAUSED','ARCHIVED'],PAUSED:['PENDING_REVIEW','PUBLISHED','ARCHIVED'],ARCHIVED:[]}; if(current.status!==status&&!allowed[current.status].includes(status)) throw new BadRequestException('This listing status transition is not permitted'); if(status===ListingStatus.PUBLISHED&&current.business.status!==BusinessStatus.VERIFIED) throw new BadRequestException('A verified business is required before publishing'); if(status===ListingStatus.PUBLISHED){const active=await tx.businessSubscription.findFirst({where:{businessId:current.businessId,status:'ACTIVE',startsAt:{lte:new Date()},endsAt:{gt:new Date()}},select:{id:true}});if(!active)throw new BadRequestException('An active business subscription is required before publishing');} const updated=await tx.listing.update({where:{id},data:{status},select:{id:true,title:true,status:true,updatedAt:true}}); await tx.auditLog.create({data:{actorId,action:'LISTING_MODERATION_STATUS_UPDATED',entityType:'Listing',entityId:id,metadata:{from:current.status,to:status}}}); return updated; }); }
+
+ async importDestinations(entries: Array<{section:string;name:string;city:string;detail:string;href:string;action:string;kind:string}>, actorId:string) {
+  if (!Array.isArray(entries) || entries.length > 500) throw new BadRequestException('Provide up to 500 destination entries.');
+  const allowed = new Set(['stay','move','eat','experience','shop']);
+  let imported = 0;
+  await this.prisma.$transaction(async tx => {
+   for (const entry of entries) {
+    if (!allowed.has(entry.section) || !entry.name?.trim() || !entry.href?.trim()) continue;
+    await tx.destinationEntry.upsert({
+     where:{section_name:{section:entry.section,name:entry.name.trim()}},
+     create:{section:entry.section,name:entry.name.trim(),city:entry.city?.trim()??'',detail:entry.detail?.trim()??'',href:entry.href.trim(),action:entry.action?.trim()??'Visit website',kind:entry.kind?.trim()??'Destination'},
+     update:{},
+    });
+    imported++;
+   }
+   await tx.auditLog.create({data:{actorId,action:'DESTINATION_DIRECTORY_IMPORTED',entityType:'DestinationEntryBatch',entityId:'curated-directory',metadata:{processed:entries.length,upserted:imported}}});
+  });
+  return {processed:entries.length,upserted:imported,message:'Curated directory entries are available in the admin review queue.'};
+ }
+ listDestinations(status?:DestinationStatus,section?:string) {
+  return this.prisma.destinationEntry.findMany({where:{...(status?{status}:{}),...(section?{section}:{})},orderBy:[{section:'asc'},{name:'asc'}]});
+ }
+ async updateDestination(id:string, input:{name?:string;city?:string;detail?:string;href?:string;action?:string;kind?:string;section?:string;status?:DestinationStatus}, actorId:string) {
+  return this.prisma.$transaction(async tx=>{
+   const current=await tx.destinationEntry.findUnique({where:{id}});
+   if(!current) throw new NotFoundException('Destination entry not found');
+   if(input.section && !['stay','move','eat','experience','shop'].includes(input.section)) throw new BadRequestException('Invalid directory section');
+   if(input.href && !/^(https?:\\/\\/|tel:)/i.test(input.href)) throw new BadRequestException('Destination link must use https, http or tel.');
+   const updated=await tx.destinationEntry.update({where:{id},data:{
+    ...(input.name!==undefined?{name:input.name.trim()}:{}),
+    ...(input.city!==undefined?{city:input.city.trim()}:{}),
+    ...(input.detail!==undefined?{detail:input.detail.trim()}:{}),
+    ...(input.href!==undefined?{href:input.href.trim()}:{}),
+    ...(input.action!==undefined?{action:input.action.trim()}:{}),
+    ...(input.kind!==undefined?{kind:input.kind.trim()}:{}),
+    ...(input.section!==undefined?{section:input.section}:{}),
+    ...(input.status!==undefined?{status:input.status}:{}),
+   }});
+   await tx.auditLog.create({data:{actorId,action:'DESTINATION_ENTRY_UPDATED',entityType:'DestinationEntry',entityId:id,metadata:{from:current.status,to:updated.status,changedFields:Object.keys(input)}}});
+   return updated;
+  });
+ }
+
  listBusinessLeads(status?: BusinessLeadStatus) { return this.prisma.businessLead.findMany({ ...(status ? { where: { status } } : {}), orderBy: { createdAt: 'desc' }, take: 100, select: { id: true, businessName: true, contactName: true, email: true, phone: true, city: true, category: true, status: true, createdAt: true } }); }
  async updateBusinessLeadStatus(id: string, status: BusinessLeadStatus, actorId: string) { return this.prisma.$transaction(async tx => { const current = await tx.businessLead.findUnique({ where: { id }, select: { id: true, status: true } }); if (!current) throw new NotFoundException('Business enquiry not found'); const updated = await tx.businessLead.update({ where: { id }, data: { status } }); await tx.auditLog.create({ data: { actorId, action: 'BUSINESS_LEAD_STATUS_UPDATED', entityType: 'BusinessLead', entityId: id, metadata: { from: current.status, to: status } } }); return updated; }); }
  listBusinesses(status?: BusinessStatus) { return this.prisma.business.findMany({ ...(status ? { where: { status } } : {}), orderBy: { createdAt: 'desc' }, take: 100, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { name: true, district: { select: { name: true } }, country: { select: { name: true } } } }, createdAt: true, members: { select: { user: { select: { id: true, email: true } }, role: true } }, subscriptions: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, startsAt: true, endsAt: true, plan: { select: { code: true, tier: true, interval: true, currency: true } } } }, _count: { select: { listings: true } } } }); }
