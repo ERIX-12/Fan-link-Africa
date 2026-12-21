@@ -50,3 +50,11 @@
 .directory-note a{color:#426b35;font-weight:700}
 @media(max-width:900px){.directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.directory-tabs,.directory-content{padding-left:5vw;padding-right:5vw}}
 @media(max-width:560px){.directory-grid{grid-template-columns:1fr}.directory-heading{display:block}.directory-heading>span{display:block;margin-top:8px}.directory-card{min-height:200px}}
+
+/* Clear, accessible business verification feedback */
+.verification-feedback{display:block;margin:18px 0;padding:18px 20px;border:1px solid #d5dfce;border-left:5px solid #789b55;background:#f0f7e9;color:#294d27}
+.verification-feedback strong{display:block;font-size:15px;font-weight:800;margin-bottom:7px}
+.verification-feedback p{margin:0;font-size:13px;line-height:1.65}
+.verification-feedback.error{border-color:#edcaca;border-left-color:#b94a48;background:#fff1f0;color:#812d2b}
+.verification-status{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.2px;color:#58645b}
+.verification-status.verified{padding:6px 9px;border-radius:3px;background:#e7f4df;color:#315c2e}
