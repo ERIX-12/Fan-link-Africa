@@ -34,6 +34,12 @@ enum ListingStatus {
   PAUSED
   ARCHIVED
 }
+enum DestinationStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  HIDDEN
+}
 enum BookingStatus {
   PENDING_PAYMENT
   CONFIRMED
@@ -232,6 +238,22 @@ model Listing {
   favorites    Favorite[]
   @@index([status, categoryId])
   @@index([businessId, status])
+}
+
+model DestinationEntry {
+  id        String            @id @default(uuid()) @db.Uuid
+  section   String            @db.VarChar(32)
+  name      String
+  city      String
+  detail    String
+  href      String
+  action    String
+  kind      String
+  status    DestinationStatus @default(PENDING_REVIEW)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  @@unique([section, name])
+  @@index([section, status])
 }
 
 model ListingInventory {
