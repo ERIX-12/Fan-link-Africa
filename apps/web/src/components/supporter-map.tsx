@@ -123,12 +123,22 @@ export function SupporterMap() {
         {categories.map((item) => <button key={item} type="button" className={category === item ? 'filter active' : 'filter'} onClick={() => setCategory(item)}>{item === 'All' ? `All (${destinations.length})` : `${item} (${destinations.filter((place) => place.category === item).length})`}</button>)}
       </div>
       <div className="supporter-map-destinations">
-        {visible.map((place) => <button key={place.name} type="button" className={selected.name === place.name ? 'supporter-map-destination selected' : 'supporter-map-destination'} onClick={() => choose(place)}>
-          <span className="supporter-map-destination-kind">{place.category} · {place.area}</span>
-          <strong>{place.name}</strong>
-          <span>{place.note}</span>
-          <span className="supporter-map-destination-link">Show on map ↗</span>
-        </button>)}
+        {visible.map((place) => <article key={place.name} className={selected.name === place.name ? 'supporter-map-destination selected' : 'supporter-map-destination'}>
+          <button type="button" className="supporter-map-destination-choice" onClick={() => choose(place)}>
+            <span className="supporter-map-destination-kind">{place.category} · {place.area}</span>
+            <strong>{place.name}</strong>
+            <span>{place.note}</span>
+            <span className="supporter-map-destination-link">Show on map ↗</span>
+          </button>
+          <button type="button" className="text-link" onClick={() => {
+            const key = 'fanlink.supporter.planned-visits.v1';
+            const current = JSON.parse(localStorage.getItem(key) || '[]') as {name:string;category:string;area:string;note:string;query:string}[];
+            if (!current.some(item => item.name === place.name)) {
+              localStorage.setItem(key, JSON.stringify([...current, {name:place.name,category:place.category,area:place.area,note:place.note,query:place.query}]));
+              setStatus(place.name + ' has been added to your planned visits in My Bookings.');
+            } else setStatus(place.name + ' is already in your planned visits.');
+          }}>＋ Add to My Bookings</button>
+        </article>)}
       </div>
       <small className="supporter-map-privacy">Location privacy: precise GPS is requested only when you tap the location button and approve your browser prompt. Coordinates are used in this page to centre the map and create directions; FANLINK does not send or store them. Map destinations are curated search locations, not guaranteed live venue pins; confirm the exact entrance, visitor access, operating status and event arrangements with each venue before travel.</small>
     </section>
