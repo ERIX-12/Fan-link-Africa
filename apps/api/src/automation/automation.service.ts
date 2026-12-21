@@ -19,7 +19,12 @@ export class AutomationService {
     const workerUrl = process.env.AUTOMATION_WORKER_URL?.replace(/\\/$/, '');
     const token = process.env.AUTOMATION_WORKER_TOKEN;
     if (!workerUrl || !token) {
-      return { ...job, message: 'Job recorded but not executed: the private automation worker is not configured.' };
+      const blocked = await this.prisma.automationJob.update({
+        where: { id: job.id },
+        data: { status: AutomationJobStatus.BLOCKED, failureReason: 'WORKER_NOT_CONFIGURED' },
+        select: { id: true, taskType: true, status: true, createdAt: true },
+      });
+      return { ...blocked, message: 'Automation is disabled until the private worker and credentials are configured.' };
     }
 
     const body = JSON.stringify({ job_id: job.id, task_type: taskType });
@@ -36,7 +41,7 @@ export class AutomationService {
       });
       if (!response.ok) throw new Error('Worker returned HTTP ' + response.status);
       const result = await response.json() as { status?: string; summary?: string; task_type?: string };
-      if (result.task_type !== taskType || typeof result.summary !== 'string') throw new Error('Worker returned an invalid result');
+      if (result.job_id !== job.id || result.task_type !== taskType || result.status !== 'completed' || typeof result.summary !== 'string') throw new Error('Worker returned an invalid or incomplete result');
       const completed = await this.prisma.automationJob.update({
         where: { id: job.id },
         data: { status: AutomationJobStatus.SUCCEEDED, resultSummary: result.summary.slice(0, 4000), resultJson: { workerStatus: result.status ?? 'completed' }, finishedAt: new Date() },
