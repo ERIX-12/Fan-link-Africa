@@ -35,9 +35,24 @@ jobs:
         run: for i in {1..30}; do if curl -fsS http://127.0.0.1:3000 >/dev/null; then exit 0; fi; sleep 2; done; cat /tmp/fanlink-web.log; exit 1
       - name: Capture every route on desktop and mobile
         run: BASE_URL=http://127.0.0.1:3000 pnpm --filter @fanlink/web screenshots
+      - name: Smoke test the deployed Render production platform
+        run: pnpm --filter @fanlink/web exec node scripts/smoke-production.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: fanlink-visual-verification
           path: screenshots/
           if-no-files-found: warn
+
+  automation-worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile worker
+        run: python -m compileall -q apps/automation-worker
+      - name: Test allowlisted workflows
+        working-directory: apps/automation-worker
+        run: python -m unittest -v test_task_catalog.py

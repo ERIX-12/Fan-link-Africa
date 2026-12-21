@@ -15,7 +15,7 @@ const routes = [
   ['business-listings','/business/listings'],['business-bookings','/business/bookings'],['business-availability','/business/availability'],['business-insights','/business/insights'],
   ['partners-landing','/partners'],['partner-portal','/partners/portal'],['partner-campaigns','/partners/campaigns'],['partner-reports','/partners/reports'],
   ['admin-overview','/admin'],['admin-businesses','/admin/businesses'],['admin-listings','/admin/listings'],['admin-users','/admin/users'],
-  ['admin-finance','/admin/finance'],['admin-support','/admin/support'],['admin-audit','/admin/audit'],['admin-partner-campaigns','/admin/partner-campaigns'],['help-centre','/help'],
+  ['admin-finance','/admin/finance'],['admin-support','/admin/support'],['admin-audit','/admin/audit'],['admin-partner-campaigns','/admin/partner-campaigns'],['admin-automation','/admin/automation'],['help-centre','/help'],
 ];
 const viewports=[['desktop',{width:1440,height:1000},false],['mobile',{width:390,height:844},true]];
 await mkdir(output,{recursive:true});
