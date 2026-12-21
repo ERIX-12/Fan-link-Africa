@@ -35,6 +35,8 @@ export class AdminService {
   const allowed = new Set(['stay','move','eat','experience','shop']);
   let imported = 0;
   await this.prisma.$transaction(async tx => {
+   // Import the built-in guide once. Later admin edits and renamed entries must not be recreated.
+   if (await tx.destinationEntry.count() > 0) return;
    for (const entry of entries) {
     if (!allowed.has(entry.section) || !entry.name?.trim() || !entry.href?.trim()) continue;
     await tx.destinationEntry.upsert({
