@@ -11,8 +11,20 @@ export class AutomationService {
     return process.env.AUTOMATION_FEATURE_ENABLED === 'true' && Boolean(process.env.AUTOMATION_WORKER_URL && process.env.AUTOMATION_WORKER_TOKEN);
   }
 
-  getStatus() {
-    return { enabled: this.isEnabled(), mode: 'allowlisted-read-only', workflows: Object.values(AutomationTaskType) };
+  async getStatus() {
+    const workerUrl = process.env.AUTOMATION_WORKER_URL?.replace(/\/$/, '');
+    if (!this.isEnabled() || !workerUrl) {
+      return { enabled: false, reason: 'AUTOMATION_DISABLED', mode: 'allowlisted-read-only', workflows: Object.values(AutomationTaskType) };
+    }
+    try {
+      const response = await fetch(workerUrl + '/health', { signal: AbortSignal.timeout(5000) });
+      if (!response.ok) throw new Error('Worker health check failed');
+      const health = await response.json() as { execution_enabled?: boolean; environment?: string };
+      const enabled = health.execution_enabled === true && health.environment === 'staging';
+      return { enabled, reason: enabled ? null : 'WORKER_NOT_READY', mode: 'allowlisted-read-only', workflows: Object.values(AutomationTaskType) };
+    } catch {
+      return { enabled: false, reason: 'WORKER_UNAVAILABLE', mode: 'allowlisted-read-only', workflows: Object.values(AutomationTaskType) };
+    }
   }
 
   async createJob(actorId: string, taskType: AutomationTaskType) {
@@ -26,10 +38,11 @@ export class AutomationService {
 
     const workerUrl = process.env.AUTOMATION_WORKER_URL?.replace(/\/$/, '');
     const token = process.env.AUTOMATION_WORKER_TOKEN;
-    if (!this.isEnabled() || !workerUrl || !token) {
+    const readiness = await this.getStatus();
+    if (!readiness.enabled || !workerUrl || !token) {
       const blocked = await this.prisma.automationJob.update({
         where: { id: job.id },
-        data: { status: AutomationJobStatus.BLOCKED, failureReason: 'WORKER_NOT_CONFIGURED' },
+        data: { status: AutomationJobStatus.BLOCKED, failureReason: readiness.reason ?? 'WORKER_NOT_CONFIGURED' },
         select: { id: true, taskType: true, status: true, createdAt: true },
       });
       return { ...blocked, message: 'Automation is disabled until the private worker and credentials are configured.' };
