@@ -108,18 +108,30 @@ export class AuthService {
     });
 
     const resetUrl = `${appUrl.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(rawToken)}`;
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from: sender,
-        to: [user.email],
-        subject: 'Reset your FANLINK AFRICA password',
-        html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#10251f"><h2>Reset your password</h2><p>We received a request to reset your FANLINK AFRICA password.</p><p><a href="${resetUrl}" style="display:inline-block;background:#143d31;color:#fff;padding:14px 22px;text-decoration:none">Reset password</a></p><p>This link expires in 30 minutes and can only be used once. If you did not request this, you can ignore this email.</p></div>`,
-        text: `Reset your FANLINK AFRICA password using this link: ${resetUrl}\n\nThis link expires in 30 minutes and can only be used once. If you did not request this, ignore this email.`,
-      }),
-    });
-    if (!response.ok) {
+    const emailPayload = {
+      from: sender,
+      to: [user.email],
+      subject: 'Reset your FANLINK AFRICA password',
+      html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#10251f"><h2>Reset your password</h2><p>We received a request to reset your FANLINK AFRICA password.</p><p><a href="${resetUrl}" style="display:inline-block;background:#143d31;color:#fff;padding:14px 22px;text-decoration:none">Reset password</a></p><p>This link expires in 30 minutes and can only be used once. If you did not request this, you can ignore this email.</p></div>`,
+      text: `Reset your FANLINK AFRICA password using this link: ${resetUrl}\\n\\nThis link expires in 30 minutes and can only be used once. If you did not request this, ignore this email.`,
+    };
+    let delivered = false;
+    for (let attempt = 0; attempt < 2 && !delivered; attempt += 1) {
+      try {
+        const response = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(emailPayload),
+          signal: AbortSignal.timeout(12_000),
+        });
+        if (response.ok) { delivered = true; break; }
+        if (response.status < 500 && response.status !== 429) break;
+      } catch {
+        // Retry one transient network or timeout failure.
+      }
+      if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 700));
+    }
+    if (!delivered) {
       await this.prisma.passwordResetToken.updateMany({ where: { tokenHash, usedAt: null }, data: { usedAt: new Date() } });
       throw new ServiceUnavailableException('Password reset email could not be sent. Please try again later.');
     }
