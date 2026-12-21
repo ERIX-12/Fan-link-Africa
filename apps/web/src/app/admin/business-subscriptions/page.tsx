@@ -53,7 +53,7 @@ export default function Page(){
    const r=await fetch('/api/admin/business-subscriptions/'+id+'/activate',{
     method:'PATCH',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({note})
    });
-   const d=await responseData<{status:string;business?:{id:string;status:string}}>(r);
+   const d=await responseData<{status:string;business?:{id:string;status:string};emailNotification?:{status:string;recipient?:string;message:string}}>(r);
    if(d.status!=='ACTIVE'||d.business?.status!=='VERIFIED'){
     throw new Error('The server did not confirm both an ACTIVE subscription and a VERIFIED business. No success confirmation was issued.');
    }
@@ -65,10 +65,13 @@ export default function Page(){
    }
 
    setFilter('ACTIVE');
+   const emailDetail=d.emailNotification?.status==='sent'
+    ? ' Approval email sent to '+(d.emailNotification.recipient??'the business contact')+'.'
+    : ' Approval email was not sent: '+(d.emailNotification?.message??'The API did not return an email delivery result.');
    setFeedback({
-    kind:'success',
-    title:'Business successfully verified',
-    detail:persisted.business.displayName+' is now VERIFIED and its '+persisted.plan.tier+' '+persisted.plan.interval+' subscription is ACTIVE. The saved status was confirmed after refreshing the subscription list. Owner account activation remains a separate onboarding step.'
+    kind:d.emailNotification?.status==='sent'?'success':'error',
+    title:d.emailNotification?.status==='sent'?'Business successfully verified':'Business verified; approval email needs attention',
+    detail:persisted.business.displayName+' is now VERIFIED and its '+persisted.plan.tier+' '+persisted.plan.interval+' subscription is ACTIVE. The saved status was confirmed after refreshing the subscription list.'+emailDetail+' Owner account activation remains a separate onboarding step.'
    });
   }catch(e){
    setFeedback({kind:'error',title:'Verification was not confirmed',detail:e instanceof Error?e.message:'Activation failed. Refresh the page and check the business status before retrying.'});
