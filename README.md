@@ -9,7 +9,7 @@ FANLINK AFRICA is an independent supporter-services marketplace for accommodatio
 - `apps/web` — responsive Next.js 15 Progressive Web App (PWA).
 - `apps/api` — NestJS API, Prisma data layer and transactional booking workflows.
 - Database — Neon PostgreSQL.
-- Hosting — Vercel frontend and API projects.
+- Hosting — Render web services (Frankfurt region); frontend and API are separate services.
 
 ## Install on phones and desktops
 
@@ -19,7 +19,7 @@ FANLINK AFRICA is distributed as an installable PWA. After the production site i
 - **iPhone / iPad:** open the site in Safari, tap **Share**, then **Add to Home Screen**.
 - **Desktop Chrome / Edge:** open the site and select the install icon in the address bar or **Install app** from the browser menu.
 
-The web build generates 192px and 512px PNG app icons, serves a web app manifest and registers a service worker for an offline shell fallback. Marketplace data and account actions still require an internet connection.
+The web build generates 192px and 512px PNG app icons, serves a web app manifest and registers a service worker. It caches the app shell and a limited set of public catalogue GET responses (listings, cities and destinations) for read-only offline fallback. Cached catalogue data can be stale and must not be used as confirmation of availability, prices or reservations. Authentication, profiles, bookings, admin and business-owner endpoints are never cached; those actions require a live API and database.
 
 ## Application routes
 
@@ -72,3 +72,14 @@ Prerequisites: Node.js 22, pnpm 10+, PostgreSQL and the environment variables do
 - `pnpm --filter @fanlink/web screenshots` — capture all routes at desktop and mobile viewports while the web server is running.
 
 Production release requires passing CI, reviewing and applying all pending Neon migrations to the production branch, validating API/database workflows, browser-based responsive screenshots and installation checks on real devices. Do not claim release readiness until those checks are complete.
+
+
+## Resilience and fallback boundaries
+
+- Public destination pages fall back to the built-in curated destination guide when the live destination endpoint is unavailable. External links and provider information must be independently confirmed before travel.
+- Discover and business onboarding can use previously fetched public listings/city options from local browser storage when the live API is unavailable. These are labelled as potentially stale and are not booking confirmations.
+- The service worker uses network-first caching for public catalogue GET endpoints only. It deliberately excludes account, authentication, reservation, business management and administration data.
+- API readiness checks PostgreSQL and returns HTTP 503 when the database is unavailable. This is detection, not database failover.
+- Reservation creation uses database transactions and idempotency keys. Clients must retry with the same key after an ambiguous network failure; never create a fresh key for a retry of the same user action.
+- Resend remains the configured email provider. Delivery failure is surfaced; there is no second provider or durable delivery queue configured.
+- Render free web services and the configured Neon database do not constitute multi-region high availability. Configure and test database point-in-time recovery/backups, a second API instance or failover target, external uptime alerting and a durable email outbox before claiming disaster recovery.
