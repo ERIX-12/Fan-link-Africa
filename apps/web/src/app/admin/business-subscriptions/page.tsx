@@ -47,7 +47,6 @@ export default function Page(){
    setFeedback({kind:'error',title:'Approval note required',detail:'Enter an approval note of at least 3 characters before activating this subscription.'});
    return;
   }
-  const selected=rows.find(row=>row.id===id);
   setBusy(id);
   setFeedback(null);
   try{
