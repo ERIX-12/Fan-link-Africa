@@ -35,3 +35,8 @@ References:
 - Admin review assistance is initially an access-boundary check, not an automated reader of private customer records.
 - Browser Use Cloud model/browser usage is billable. Do not enable execution until the account key and cost controls have been explicitly configured.
 - Production enablement remains off until security review, staging browser tests, and human approval.
+
+
+## Critical isolation requirement
+
+Browser Use 1.0 executes model-authored Python in a persistent REPL. The Browser Use documentation warns that this code is not a sandbox and can inspect files and the environment of other processes it can access. In this worker design, the agent process receives `BROWSER_USE_API_KEY`; running its REPL under the same UID may expose that parent process environment through `/proc`. A separate UID alone is not a sufficient security boundary. Do not deploy or enable this worker with a live key until the agent runtime is isolated in a separate container/VM or replaced with the fully hosted Browser Use Agent API, and outbound network policy is enforced. The current Render production environment does not provide those controls in this setup.
