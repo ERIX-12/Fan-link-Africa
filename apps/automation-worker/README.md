@@ -6,7 +6,7 @@ This isolated Python service uses the maintained official Browser Use package an
 
 - The worker accepts only a signed request from the NestJS API; signatures expire after five minutes.
 - It accepts only four fixed task types; callers cannot supply arbitrary prompts, URLs, browser actions or credentials.
-- The target origin is configured by FANLINK_APP_URL; browser navigation is restricted to that hostname and IP-literal destinations are blocked.
+- The target origin is configured by FANLINK_APP_URL; the worker refuses to run unless AUTOMATION_ENVIRONMENT=staging. Browser navigation is restricted to that hostname and IP-literal destinations are blocked.
 - The worker has no Neon/Postgres connection, no FANLINK JWT, and no access to customer account credentials.
 - The agent runs in a separate unprivileged subprocess. The HMAC token and API process environment are not passed to that subprocess; only the Browser Use key, target origin and minimal runtime variables are passed.
 - Initial tasks are read-only: business form review, public supporter journey QA, admin-route access-boundary verification, and a generic support-response draft.
@@ -19,7 +19,7 @@ Important: Browser Use's agent executes model-written Python in its worker REPL;
 
 - AUTOMATION_WORKER_TOKEN: shared high-entropy HMAC secret; only the wrapper process uses it.
 - BROWSER_USE_API_KEY: dedicated restricted Browser Use Cloud key. Browser/model usage is billable by Browser Use.
-- FANLINK_APP_URL: HTTPS FANLINK frontend origin.
+- FANLINK_APP_URL: HTTPS staging FANLINK frontend origin.\n- AUTOMATION_ENVIRONMENT: must equal staging; production hosts are not supported by the initial worker.
 - AUTOMATION_AGENT_EXECUTION_ENABLED: must remain false/unset until security and staging gates are passed.
 - PORT: HTTP port supplied by the hosting platform.
 
