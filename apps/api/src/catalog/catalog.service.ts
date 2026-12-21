@@ -37,7 +37,7 @@ export class CatalogService {
     const limit = query.limit ?? 20;
     const where: Prisma.ListingWhereInput = {
       status: ListingStatus.PUBLISHED,
-      business: { status: BusinessStatus.VERIFIED, subscriptions: { some: { status: 'ACTIVE', startsAt: { lte: new Date() }, endsAt: { gt: new Date() } } }, ...(query.city ? { city: { name: { equals: query.city, mode: 'insensitive' } } } : {}) },
+      business: { status: BusinessStatus.VERIFIED, subscriptions: { some: { status: 'ACTIVE', startsAt: { lte: new Date() }, endsAt: { gt: new Date() } } }, ...(query.city ? { city: { name: { equals: query.city, mode: 'insensitive' } } } : {}), ...(query.district ? { city: { district: { name: { equals: query.district, mode: 'insensitive' } } } } : {}) },
       ...(query.category ? { category: { slug: query.category } } : {}),
       ...(query.q ? { OR: [{ title: { contains: query.q, mode: 'insensitive' } }, { description: { contains: query.q, mode: 'insensitive' } }] } : {}),
     };
