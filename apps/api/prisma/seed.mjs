@@ -5,16 +5,22 @@ const prisma = new PrismaClient();
 
 const locations = [
   { iso2: 'UG', name: 'Uganda', defaultCurrency: 'UGX', cities: [
-    { name: 'Kampala', timezone: 'Africa/Kampala' },
-    { name: 'Hoima', timezone: 'Africa/Kampala' },
+    { name: 'Kampala', timezone: 'Africa/Kampala', district: 'Kampala' },
+    { name: 'Hoima', timezone: 'Africa/Kampala', district: 'Hoima' },
+    { name: 'Kyenjojo', timezone: 'Africa/Kampala', district: 'Kyenjojo' },
+    { name: 'Kasese', timezone: 'Africa/Kampala', district: 'Kasese' },
+    { name: 'Kabale', timezone: 'Africa/Kampala', district: 'Kabale' },
+    { name: 'Fort Portal', timezone: 'Africa/Kampala', district: 'Fort Portal City' },
+    { name: 'Bundibugyo', timezone: 'Africa/Kampala', district: 'Bundibugyo' },
+    { name: 'Mbarara', timezone: 'Africa/Kampala', district: 'Mbarara City' },
   ] },
   { iso2: 'KE', name: 'Kenya', defaultCurrency: 'KES', cities: [
-    { name: 'Nairobi', timezone: 'Africa/Nairobi' },
+    { name: 'Nairobi', timezone: 'Africa/Nairobi', district: 'Nairobi' },
   ] },
   { iso2: 'TZ', name: 'Tanzania', defaultCurrency: 'TZS', cities: [
-    { name: 'Dar es Salaam', timezone: 'Africa/Dar_es_Salaam' },
-    { name: 'Arusha', timezone: 'Africa/Dar_es_Salaam' },
-    { name: 'Zanzibar City', timezone: 'Africa/Dar_es_Salaam' },
+    { name: 'Dar es Salaam', timezone: 'Africa/Dar_es_Salaam', district: 'Dar es Salaam' },
+    { name: 'Arusha', timezone: 'Africa/Dar_es_Salaam', district: 'Arusha' },
+    { name: 'Zanzibar City', timezone: 'Africa/Dar_es_Salaam', district: 'Zanzibar' },
   ] },
 ];
 
@@ -36,10 +42,15 @@ async function main() {
     });
 
     for (const city of location.cities) {
+      const district = await prisma.district.upsert({
+        where: { name: city.district },
+        update: {},
+        create: { name: city.district, region: location.name === 'Uganda' ? 'Western Uganda' : null },
+      });
       await prisma.city.upsert({
         where: { countryId_name: { countryId: country.id, name: city.name } },
-        update: { timezone: city.timezone },
-        create: { countryId: country.id, name: city.name, timezone: city.timezone },
+        update: { timezone: city.timezone, districtId: district.id },
+        create: { countryId: country.id, name: city.name, timezone: city.timezone, districtId: district.id },
       });
     }
   }
