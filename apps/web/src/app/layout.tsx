@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { PwaControls } from '@/components/pwa-controls';
+import { WhatsAppSupport } from '@/components/whatsapp-support';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export const viewport: Viewport = { themeColor: '#143d31', width: 'device-width'
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}<PwaControls /></body>
+      <body>{children}<PwaControls /><WhatsAppSupport /></body>
     </html>
   );
 }
