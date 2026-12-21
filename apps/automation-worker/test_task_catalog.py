@@ -1,7 +1,7 @@
 import os
 import unittest
 from unittest.mock import patch
-from app import validated_staging_origin
+from staging_origin import validated_staging_origin
 from task_catalog import TASKS, TaskType, get_task
 
 
