@@ -32,13 +32,18 @@ export default function LoginPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(', ') : data.message ?? 'Unable to sign in');
-      router.push(data.user.role === 'ADMIN' ? '/admin' : data.user.role.startsWith('BUSINESS_') ? '/business/portal' : '/dashboard');
+      const requested = new URLSearchParams(window.location.search).get('next');
+      const safeNext = requested && requested.startsWith('/') && !requested.startsWith('//') && !['/login', '/register'].includes(requested) ? requested : null;
+      router.push(data.user.role === 'ADMIN' ? '/admin' : data.user.role.startsWith('BUSINESS_') ? '/business/portal' : safeNext ?? '/dashboard');
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Sign in failed');
     } finally {
       setBusy(false);
     }
   }
+
+  const requestedNext = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') : null;
+  const registerHref = requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? '/register?next=' + encodeURIComponent(requestedNext) : '/register';
 
   return (
     <main className="auth-layout">
@@ -55,7 +60,7 @@ export default function LoginPage() {
         </form>
         {notice && <p className="form-message" role="status">{notice}</p>}
         {message && <p className="form-error" role="alert">{message}</p>}
-        <p className="auth-switch">New to FANLINK? <Link href="/register">Create an account</Link></p>
+        <p className="auth-switch">New to FANLINK? <Link href={registerHref}>Create an account</Link></p>
         <Link className="back-link" href="/">← Back to home</Link>
       </section>
       <small className="auth-foot">Your match. Your city. Your experience.</small>
