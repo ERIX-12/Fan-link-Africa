@@ -43,7 +43,7 @@ export function SupporterMap() {
     : 'Fort Portal, Uganda';
   const embedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=15&output=embed`;
   const nearbyUrl = position
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('landmarks and tourist attractions near me')}&query_place_id=&center=${position.latitude}%2C${position.longitude}`
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`landmarks and tourist attractions near ${position.latitude}, ${position.longitude}`)}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(DEFAULT_QUERY)}`;
   const directionsUrl = position
     ? `https://www.google.com/maps/dir/?api=1&origin=${position.latitude}%2C${position.longitude}&destination=${encodeURIComponent('tourist attractions and landmarks in Uganda')}&travelmode=driving`
