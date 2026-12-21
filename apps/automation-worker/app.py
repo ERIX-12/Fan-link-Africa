@@ -6,12 +6,12 @@ import logging
 import os
 import sys
 import time
-from urllib.parse import urlparse
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 
+from staging_origin import validated_staging_origin
 from task_catalog import TaskType
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
@@ -46,26 +46,6 @@ def agent_environment(base_url: str) -> dict[str, str]:
         "FANLINK_APP_URL": base_url,
         "ANONYMIZED_TELEMETRY": "false",
     }
-
-
-def validated_staging_origin() -> tuple[str, str] | None:
-    base_url = os.getenv("FANLINK_APP_URL", "").rstrip("/")
-    parsed = urlparse(base_url)
-    expected_host = os.getenv("FANLINK_STAGING_HOST", "").strip().lower()
-    hostname = (parsed.hostname or "").lower()
-    if (
-        parsed.scheme != "https"
-        or not hostname
-        or not expected_host
-        or hostname != expected_host
-        or "staging" not in hostname
-        or hostname == "fanlink-africa-7kqu.onrender.com"
-        or parsed.username
-        or parsed.password
-        or parsed.port not in (None, 443)
-    ):
-        return None
-    return base_url, hostname
 
 
 def drop_agent_privileges() -> None:
