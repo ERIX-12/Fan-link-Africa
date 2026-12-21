@@ -48,6 +48,26 @@ def agent_environment(base_url: str) -> dict[str, str]:
     }
 
 
+def validated_staging_origin() -> tuple[str, str] | None:
+    base_url = os.getenv("FANLINK_APP_URL", "").rstrip("/")
+    parsed = urlparse(base_url)
+    expected_host = os.getenv("FANLINK_STAGING_HOST", "").strip().lower()
+    hostname = (parsed.hostname or "").lower()
+    if (
+        parsed.scheme != "https"
+        or not hostname
+        or not expected_host
+        or hostname != expected_host
+        or "staging" not in hostname
+        or hostname == "fanlink-africa-7kqu.onrender.com"
+        or parsed.username
+        or parsed.password
+        or parsed.port not in (None, 443)
+    ):
+        return None
+    return base_url, hostname
+
+
 def drop_agent_privileges() -> None:
     if os.geteuid() == 0:
         os.setgid(int(os.getenv("AUTOMATION_AGENT_GID", "10001")))
@@ -56,7 +76,12 @@ def drop_agent_privileges() -> None:
 
 @app.get("/health")
 async def health():
-    ready = os.getenv("AUTOMATION_AGENT_EXECUTION_ENABLED") == "true" and os.getenv("AUTOMATION_ENVIRONMENT") == "staging" and bool(os.getenv("BROWSER_USE_API_KEY"))
+    ready = (
+        os.getenv("AUTOMATION_AGENT_EXECUTION_ENABLED") == "true"
+        and os.getenv("AUTOMATION_ENVIRONMENT") == "staging"
+        and bool(os.getenv("BROWSER_USE_API_KEY"))
+        and validated_staging_origin() is not None
+    )
     return {"status": "ok", "worker": "fanlink-automation", "execution_enabled": ready, "environment": os.getenv("AUTOMATION_ENVIRONMENT", "unset")}
 
 
@@ -74,10 +99,10 @@ async def run_job(request: Request):
         raise HTTPException(status_code=503, detail="Agent execution is disabled pending security and staging approval")
     if os.getenv("AUTOMATION_ENVIRONMENT") != "staging":
         raise HTTPException(status_code=503, detail="Browser automation is restricted to a dedicated staging environment")
-    base_url = os.getenv("FANLINK_APP_URL", "").rstrip("/")
-    parsed = urlparse(base_url)
-    if parsed.scheme != "https" or not parsed.hostname:
-        raise HTTPException(status_code=503, detail="FANLINK_APP_URL must be a valid HTTPS origin")
+    validated_origin = validated_staging_origin()
+    if validated_origin is None:
+        raise HTTPException(status_code=503, detail="FANLINK_APP_URL must exactly match the configured, non-production FANLINK_STAGING_HOST") 
+    base_url, _ = validated_origin
     if not os.getenv("BROWSER_USE_API_KEY"):
         raise HTTPException(status_code=503, detail="Browser Use credentials are not configured")
 
