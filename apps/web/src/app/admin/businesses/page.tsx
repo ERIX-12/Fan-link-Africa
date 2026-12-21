@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react';
 import {Workspace,Metrics} from '@/components/workspaces';
 
 type Subscription={status:string;startsAt:string|null;endsAt:string|null;plan:{code:string;tier:string;interval:string;currency:string}};
-type Business={id:string;legalName:string;displayName:string;status:string;email?:string|null;phone?:string|null;city:{name:string;country:{name:string}};createdAt:string;members:{role:string;user:{email?:string|null}}[];subscriptions:Subscription[];_count:{listings:number}};
+type Business={id:string;legalName:string;displayName:string;status:string;email?:string|null;phone?:string|null;city:{name:string;district?:{name:string}|null;country:{name:string}};createdAt:string;members:{role:string;user:{email?:string|null}}[];subscriptions:Subscription[];_count:{listings:number}};
 type Feedback={kind:'success'|'error';title:string;detail:string};
 const nextActions:Record<string,string[]>={PENDING_VERIFICATION:['VERIFIED','REJECTED'],REJECTED:['PENDING_VERIFICATION'],VERIFIED:['SUSPENDED'],SUSPENDED:['VERIFIED'],DRAFT:['PENDING_VERIFICATION']};
 
@@ -83,7 +83,7 @@ export default function Page(){
    <div className="workspace-table-wrap"><table><thead><tr><th>Business</th><th>Location</th><th>Owner</th><th>Subscription</th><th>Listings</th><th>Verification</th><th>Decision</th></tr></thead><tbody>
     {visible.map(b=>{const sub=b.subscriptions[0];return <tr key={b.id}>
      <td><strong>{b.displayName}</strong><small>{b.legalName}</small></td>
-     <td>{b.city.name}, {b.city.country.name}</td>
+     <td>{b.city.name}, {b.city.district?.name??'District not assigned'} District, {b.city.country.name}</td>
      <td>{b.members.find(m=>m.role==='OWNER')?.user.email??'—'}</td>
      <td>{sub?<><strong>{sub.status}</strong><small>{sub.plan.tier} · {sub.plan.interval}{sub.endsAt?' · until '+new Date(sub.endsAt).toLocaleDateString():''}</small></>:'No subscription'}</td>
      <td>{b._count.listings}</td>
