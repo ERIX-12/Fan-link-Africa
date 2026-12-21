@@ -7,7 +7,15 @@ import { PrismaService } from '../prisma/prisma.service';
 export class AutomationService {
   constructor(private readonly prisma: PrismaService) {}
 
-  isEnabled(): boolean {\n    return process.env.AUTOMATION_FEATURE_ENABLED === 'true' && Boolean(process.env.AUTOMATION_WORKER_URL && process.env.AUTOMATION_WORKER_TOKEN);\n  }\n\n  getStatus() {\n    return { enabled: this.isEnabled(), mode: 'allowlisted-read-only', workflows: Object.values(AutomationTaskType) };\n  }\n\n  async createJob(actorId: string, taskType: AutomationTaskType) {
+  isEnabled(): boolean {
+    return process.env.AUTOMATION_FEATURE_ENABLED === 'true' && Boolean(process.env.AUTOMATION_WORKER_URL && process.env.AUTOMATION_WORKER_TOKEN);
+  }
+
+  getStatus() {
+    return { enabled: this.isEnabled(), mode: 'allowlisted-read-only', workflows: Object.values(AutomationTaskType) };
+  }
+
+  async createJob(actorId: string, taskType: AutomationTaskType) {
     const job = await this.prisma.automationJob.create({
       data: { actorId, taskType, requestMetadata: { source: 'admin-console', mode: 'allowlisted-read-only' } },
       select: { id: true, taskType: true, status: true, createdAt: true },
@@ -16,7 +24,7 @@ export class AutomationService {
       data: { actorId, action: 'AUTOMATION_JOB_QUEUED', entityType: 'AutomationJob', entityId: job.id, metadata: { taskType } },
     });
 
-    const workerUrl = process.env.AUTOMATION_WORKER_URL?.replace(/\\/$/, '');
+    const workerUrl = process.env.AUTOMATION_WORKER_URL?.replace(/\/$/, '');
     const token = process.env.AUTOMATION_WORKER_TOKEN;
     if (!this.isEnabled() || !workerUrl || !token) {
       const blocked = await this.prisma.automationJob.update({
