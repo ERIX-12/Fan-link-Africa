@@ -7,6 +7,17 @@ import { ListingsQueryDto } from './dto/listings-query.dto';
 export class CatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
+
+  getDestinations(section?: string) {
+    const allowed = ['stay','move','eat','experience','shop'];
+    if (section && !allowed.includes(section)) throw new NotFoundException('Destination section not found');
+    return this.prisma.destinationEntry.findMany({
+      where: { status: 'APPROVED', ...(section ? { section } : {}) },
+      orderBy: [{ section: 'asc' }, { name: 'asc' }],
+      select: { id:true, section:true, name:true, city:true, detail:true, href:true, action:true, kind:true },
+    });
+  }
+
   getCategories() {
     return this.prisma.category.findMany({ select: { id: true, slug: true, name: true }, orderBy: { name: 'asc' } });
   }
