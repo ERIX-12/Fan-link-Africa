@@ -35,11 +35,12 @@ export class AuthController {
   @Post('login')
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) response: Response) {
     const result = await this.auth.login(dto);
+    response.clearCookie('fanlink_session', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api' });
     response.cookie('fanlink_session', result.accessToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      path: '/api',
+      path: '/',
       maxAge: result.expiresIn * 1000,
     });
     return { user: result.user, tokenType: 'Cookie', expiresIn: result.expiresIn };
@@ -47,12 +48,8 @@ export class AuthController {
 
   @Post('logout')
   logout(@Res({ passthrough: true }) response: Response) {
-    response.clearCookie('fanlink_session', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/api',
-    });
+    response.clearCookie('fanlink_session', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' });
+    response.clearCookie('fanlink_session', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api' });
     return { success: true };
   }
 }
