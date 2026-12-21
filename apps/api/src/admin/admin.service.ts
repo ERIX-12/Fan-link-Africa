@@ -43,9 +43,56 @@ export class AdminService {
    include: { plan: true, business: { select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { name: true } }, members: { where: { role: 'OWNER' }, select: { user: { select: { id: true, email: true, status: true } } } } } } },
   }).then(rows => rows.map(row => ({ ...row, plan: { ...row.plan, priceMinor: row.plan.priceMinor?.toString() ?? null } })));
  }
+ private async sendBusinessApprovalEmail(input: {
+  business: { id: string; displayName: string; email: string | null; cityName: string; ownerEmail: string | null };
+  plan: { name: string; tier: string; interval: string };
+  startsAt: Date;
+  endsAt: Date;
+ }): Promise<{ status: 'sent' | 'failed' | 'not_configured' | 'skipped'; recipient?: string; message: string }> {
+  const recipient = (input.business.email?.trim() || input.business.ownerEmail?.trim() || '').toLowerCase();
+  if (!recipient) return { status: 'skipped', message: 'No business or owner contact email is recorded for this application.' };
+  const apiKey = process.env.EMAIL_API_KEY;
+  const sender = process.env.EMAIL_FROM;
+  const appUrl = process.env.PUBLIC_APP_URL;
+  if (process.env.EMAIL_PROVIDER?.toLowerCase() !== 'resend' || !apiKey || !sender || !appUrl) {
+   return { status: 'not_configured', recipient, message: 'Email delivery is not configured. Check EMAIL_PROVIDER, EMAIL_API_KEY, EMAIL_FROM and PUBLIC_APP_URL on the API service.' };
+  }
+  const htmlEscapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => htmlEscapes[char] ?? char);
+  const businessName = escapeHtml(input.business.displayName);
+  const planName = escapeHtml(input.plan.name);
+  const cityName = escapeHtml(input.business.cityName);
+  const start = input.startsAt.toLocaleDateString('en-UG', { dateStyle: 'long', timeZone: 'Africa/Kampala' });
+  const end = input.endsAt.toLocaleDateString('en-UG', { dateStyle: 'long', timeZone: 'Africa/Kampala' });
+  const siteUrl = appUrl.replace(/\/$/, '');
+  try {
+   const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+     from: sender,
+     to: [recipient],
+     subject: 'Your FANLINK AFRICA business has been approved',
+     html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#17352c;line-height:1.6"><h2 style="color:#174b3b">Your business has been approved!</h2><p>Hello,</p><p>We are pleased to confirm that <strong>${businessName}</strong> has been approved and verified on FANLINK AFRICA.</p><p><strong>Business:</strong> ${businessName}<br/><strong>Location:</strong> ${cityName}<br/><strong>Verification status:</strong> VERIFIED<br/><strong>Subscription:</strong> ${planName} (${input.plan.interval})<br/><strong>Subscription period:</strong> ${start} to ${end}</p><p>Your business is now approved for the FANLINK AFRICA marketplace, subject to the platform's listing review and publishing requirements.</p><p>Owner account activation and sign-in instructions are handled separately where applicable. If you need assistance, contact the FANLINK AFRICA team.</p><p><a href="${siteUrl}" style="display:inline-block;background:#174b3b;color:#fff;padding:12px 20px;text-decoration:none;border-radius:5px">Visit FANLINK AFRICA</a></p><p>Thank you,<br/>FANLINK AFRICA Team</p></div>`,
+     text: `Your FANLINK AFRICA business has been approved.\n\nBusiness: ${input.business.displayName}\nLocation: ${input.business.cityName}\nVerification status: VERIFIED\nSubscription: ${input.plan.name} (${input.plan.interval})\nSubscription period: ${start} to ${end}\n\nYour business is approved for the FANLINK AFRICA marketplace, subject to listing review and publishing requirements. Owner account activation and sign-in instructions are handled separately where applicable. Please contact the FANLINK AFRICA team if you need assistance.\n\nFANLINK AFRICA Team\n${siteUrl}`,
+    }),
+   });
+   if (!response.ok) {
+    const detail = (await response.text()).slice(0, 300);
+    return { status: 'failed', recipient, message: 'Resend rejected the approval email (HTTP ' + response.status + '). ' + detail };
+   }
+   return { status: 'sent', recipient, message: 'Approval email accepted by Resend for delivery.' };
+  } catch (error) {
+   return { status: 'failed', recipient, message: error instanceof Error ? error.message : 'Email provider request failed.' };
+  }
+ }
+
  async activateBusinessSubscription(id: string, actorId: string, note: string) {
-  return this.prisma.$transaction(async tx => {
-   const current = await tx.businessSubscription.findUnique({ where: { id }, include: { plan: true, business: { select: { id: true, status: true } } } });
+  const activation = await this.prisma.$transaction(async tx => {
+   const current = await tx.businessSubscription.findUnique({
+    where: { id },
+    include: { plan: true, business: { select: { id: true, status: true, displayName: true, email: true, city: { select: { name: true } }, members: { where: { role: 'OWNER' }, select: { user: { select: { email: true } } } } } } },
+   });
    if (!current) throw new NotFoundException('Business subscription not found');
    if (!note.trim()) throw new BadRequestException('An activation note is required to record the manual approval');
    if (current.business.status === BusinessStatus.REJECTED || current.business.status === BusinessStatus.SUSPENDED) {
@@ -68,8 +115,21 @@ export class AdminService {
     await tx.auditLog.create({ data: { actorId, action: 'BUSINESS_AUTO_VERIFIED_ON_SUBSCRIPTION_ACTIVATION', entityType: 'Business', entityId: current.business.id, metadata: { subscriptionId: id, planCode: current.plan.code, reason: 'approved_subscription_activation' } } });
    }
    await tx.auditLog.create({ data: { actorId, action: 'BUSINESS_SUBSCRIPTION_MANUALLY_ACTIVATED', entityType: 'BusinessSubscription', entityId: id, metadata: { businessId: current.business.id, planCode: current.plan.code, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), note: note.trim(), businessAutomaticallyVerified: true } } });
-   return { ...updated, business: { id: current.business.id, status: BusinessStatus.VERIFIED } };
+   return {
+    ...updated,
+    business: { id: current.business.id, status: BusinessStatus.VERIFIED, displayName: current.business.displayName, email: current.business.email, cityName: current.business.city.name, ownerEmail: current.business.members[0]?.user.email ?? null },
+    plan: { name: current.plan.name, tier: current.plan.tier, interval: current.plan.interval },
+    startsAt,
+    endsAt,
+   };
   });
+  const emailNotification = await this.sendBusinessApprovalEmail({
+   business: activation.business,
+   plan: activation.plan,
+   startsAt: activation.startsAt,
+   endsAt: activation.endsAt,
+  });
+  return { ...activation, emailNotification };
  }
  async expireBookings(actorId: string) { const result = await this.bookings.expirePending(); await this.prisma.auditLog.create({ data: { actorId, action: 'EXPIRED_BOOKING_HOLDS_RELEASED', entityType: 'BookingBatch', entityId: 'expired-holds', metadata: result } }); return result; }
 }
