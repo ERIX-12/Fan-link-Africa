@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
-import { BusinessLeadStatus, BusinessStatus, ListingStatus, PartnerCampaignStatus, SupportTicketStatus, UserRole } from '@prisma/client';
+import { BusinessLeadStatus, BusinessStatus, DestinationStatus, ListingStatus, PartnerCampaignStatus, SupportTicketStatus, UserRole } from '@prisma/client';
 import { AuthGuard } from '../auth/auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -20,6 +20,11 @@ export class AdminController {
  @Patch('support/:id/status') updateSupportTicket(@Param('id',ParseUUIDPipe) id:string,@Body() dto:UpdateSupportTicketStatusDto,@Req() req:AuthenticatedRequest){return this.admin.updateSupportTicket(id,dto.status,req.user.id);}
  @Get('audit') audit() { return this.admin.listAudit(); }
  @Get('users') listUsers() { return this.admin.listUsers(); }
+
+ @Get('destinations') listDestinations(@Query('status') status?:DestinationStatus,@Query('section') section?:string){return this.admin.listDestinations(status,section);}
+ @Post('destinations/import') importDestinations(@Body() body:{entries:Array<{section:string;name:string;city:string;detail:string;href:string;action:string;kind:string}>},@Req() req:AuthenticatedRequest){return this.admin.importDestinations(body.entries,req.user.id);}
+ @Patch('destinations/:id') updateDestination(@Param('id',ParseUUIDPipe) id:string,@Body() body:{name?:string;city?:string;detail?:string;href?:string;action?:string;kind?:string;section?:string;status?:DestinationStatus},@Req() req:AuthenticatedRequest){return this.admin.updateDestination(id,body,req.user.id);}
+
  @Get('listings') listListings(@Query('status') status?: ListingStatus) { return this.admin.listListings(status); }
  @Patch('listings/:id/status') updateListingStatus(@Param('id', ParseUUIDPipe) id:string, @Body() dto:UpdateListingStatusDto, @Req() req:AuthenticatedRequest) { return this.admin.updateListingStatus(id,dto.status,req.user.id); }
  @Get('business-leads') listBusinessLeads(@Query('status') status?: BusinessLeadStatus) { return this.admin.listBusinessLeads(status); }
