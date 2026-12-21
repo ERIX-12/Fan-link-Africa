@@ -106,7 +106,7 @@ export default function Page(){
    </div>}
    <div className="workspace-table-wrap"><table><thead><tr><th>Business / owner</th><th>Subscription plan</th><th>Business verification</th><th>Subscription status</th><th>Manual activation</th></tr></thead><tbody>
     {rows.map(r=><tr key={r.id}>
-     <td><strong>{r.business.displayName}</strong><small>{r.business.city.name} · {r.business.email??r.business.members[0]?.user.email??'No email'}{r.business.phone&&<small>{r.business.phone}</small>}</small></td>
+     <td><strong>{r.business.displayName}</strong><small>{r.business.city.name} · {r.business.city.district?.name??'District not assigned'} District · {r.business.email??r.business.members[0]?.user.email??'No email'}{r.business.phone&&<small>{r.business.phone}</small>}</small></td>
      <td><strong>{r.plan.tier} · {r.plan.interval}</strong><small>{money(r)}</small></td>
      <td><span className={r.business.status==='VERIFIED'?'verification-status verified':'verification-status'}>{r.business.status==='VERIFIED'?'VERIFIED ✓':r.business.status}</span></td>
      <td><span className={r.status==='ACTIVE'?'verification-status verified':'verification-status'}>{r.status}</span>{r.endsAt&&<small>Until {new Date(r.endsAt).toLocaleDateString()}</small>}</td>
