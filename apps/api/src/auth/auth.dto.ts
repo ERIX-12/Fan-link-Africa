@@ -3,7 +3,7 @@ export class RegisterDto {
   @IsEmail() @MaxLength(254) email!: string;
   @IsString() @MinLength(10) @MaxLength(128) password!: string;
   @IsString() @MinLength(2) @MaxLength(100) fullName!: string;
-  @IsOptional() @Matches(/^\\+[1-9]\\d{7,14}$/) phone?: string;
+  @IsOptional() @Matches(/^\+[1-9]\d{7,14}$/) phone?: string;
 }
 export class LoginDto {
   @IsEmail() @MaxLength(254) email!: string;
