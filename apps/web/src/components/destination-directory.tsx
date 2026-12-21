@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { SupporterAccessGate } from '@/components/supporter-access-gate';
 
 import { directories, type DirectoryKey } from '@/data/destinations';
+type DirectoryEntry = { id:string; section:DirectoryKey; name:string; city:string; detail:string; href:string; action:string; kind:string };
 type LiveListing = { id: string; title: string; description?: string | null; currency: string; priceMinor: string | number; category: { slug: string; name: string }; business: { displayName: string; city: { name: string; district?: { name: string } | null } } };
 const sectionTerms: Record<DirectoryKey, string[]> = {
   stay: ['accommodation', 'stay', 'hotel', 'lodging', 'guest house'],
@@ -25,6 +26,9 @@ export function DestinationDirectory({ section }: { section: DirectoryKey }) {
   const [listings, setListings] = useState<LiveListing[]>([]);
   const [loadingListings, setLoadingListings] = useState(true);
   const [listingError, setListingError] = useState('');
+  const [places, setPlaces] = useState<DirectoryEntry[]>([]);
+  const [loadingPlaces, setLoadingPlaces] = useState(true);
+  const [placesError, setPlacesError] = useState('');
   const liveListings = useMemo(() => listings.filter(item => belongsToSection(item, section)), [listings, section]);
 
   useEffect(() => {
@@ -39,6 +43,15 @@ export function DestinationDirectory({ section }: { section: DirectoryKey }) {
       .then(data => { if (active) setListings(data.items ?? []); })
       .catch(error => { if (active) setListingError(error instanceof Error ? error.message : 'Unable to load live businesses.'); })
       .finally(() => { if (active) setLoadingListings(false); });
+    fetch(`/api/catalog/destinations?section=${section}`, { credentials: 'include', cache: 'no-store' })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message ?? 'Unable to load approved destination information.');
+        return data as DirectoryEntry[];
+      })
+      .then(data => { if (active) setPlaces(data); })
+      .catch(error => { if (active) setPlacesError(error instanceof Error ? error.message : 'Unable to load destination information.'); })
+      .finally(() => { if (active) setLoadingPlaces(false); });
     return () => { active = false; };
   }, []);
 
@@ -50,10 +63,10 @@ export function DestinationDirectory({ section }: { section: DirectoryKey }) {
       <div className="directory-heading"><div><p className="eyebrow">BOOK DIRECT THROUGH FANLINK</p><h2>Verified businesses on FANLINK</h2><p>Choose a live business offer to open its details, check availability and place a reservation without leaving FANLINK.</p></div><span>{liveListings.length} bookable listings</span></div>
       {loadingListings && <p className="notice" role="status">Loading verified businesses…</p>}
       {listingError && <p className="notice" role="alert">{listingError} You can retry from <Link href="/discover">Discover</Link>.</p>}
-      {!loadingListings && !listingError && liveListings.length === 0 && <div className="empty-state"><h3>No verified {section} businesses are bookable on FANLINK yet.</h3><p>Businesses appear here after they are verified, activate a subscription and publish an offer. You can still browse the curated destination guide below.</p><Link className="text-link" href="/business/register">Own a business? Apply to join FANLINK →</Link></div>}
+      {!loadingListings && !listingError && liveListings.length === 0 && <div className="empty-state"><h3>No verified {section} businesses are bookable on FANLINK yet.</h3><p>Businesses appear here after they are verified, activate a subscription and publish an offer. Browse the approved destination guide below for additional places and useful external links.</p><Link className="text-link" href="/business/register">Own a business? Apply to join FANLINK →</Link></div>}
       <div className="directory-grid">{liveListings.map(item => <article className="directory-card" key={item.id}><div className="directory-card-top"><span>{item.category.name}</span><small>{item.business.city.name}{item.business.city.district?.name ? ` · ${item.business.city.district.name} District` : ''}</small></div><h3>{item.title}</h3><p>{item.description || `Published offer from ${item.business.displayName}.`}</p><p><strong>{item.business.displayName}</strong></p><p><strong>{item.currency} {(Number(item.priceMinor) / 10 ** (digits[item.currency] ?? 2)).toLocaleString()}</strong></p><Link href={`/discover/${item.id}`}>View business details & reserve →</Link></article>)}</div>
-      <div className="directory-heading"><div><p className="eyebrow">DESTINATION GUIDE</p><h2>Featured places & providers</h2></div><span>{directory.places.length} guide entries</span></div>
-      <div className="directory-grid">{directory.places.map(place => <article className="directory-card" key={place.name}><div className="directory-card-top"><span>{place.kind}</span><small>{place.city}</small></div><h3>{place.name}</h3><p>{place.detail}</p><a href={place.href} target="_blank" rel="noopener noreferrer">{place.action} <span aria-hidden="true">↗</span></a></article>)}</div>
+      <div className="directory-heading"><div><p className="eyebrow">DESTINATION GUIDE</p><h2>Featured places & providers</h2></div><span>{places.length} approved guide entries</span></div>
+      {loadingPlaces&&<p className="notice" role="status">Loading approved destination guide…</p>}{placesError&&<p className="notice" role="alert">{placesError}</p>}{!loadingPlaces&&!placesError&&places.length===0&&<div className="empty-state"><h3>Destination information is being reviewed.</h3><p>Our team is approving the hotels, transport providers, restaurants, attractions and shops. Approved entries will appear here automatically.</p></div>}<div className="directory-grid">{places.map(place => <article className="directory-card" key={place.id}><div className="directory-card-top"><span>{place.kind}</span><small>{place.city}</small></div><h3>{place.name}</h3><p>{place.detail}</p><a href={place.href} target="_blank" rel="noopener noreferrer">{place.action} <span aria-hidden="true">↗</span></a></article>)}</div>
       <aside className="directory-note"><strong>Booking and safety note</strong><p>{directory.guidance}</p><p>FANLINK reservations are available for published listings above. Selecting “View business details & reserve” opens the provider’s listing page and creates a reservation through FANLINK. Curated guide links below are external information/contact links and do not create FANLINK bookings. <Link href="/discover">Search all FANLINK listings</Link> or <Link href="/business/register">list a business</Link>.</p></aside>
     </section>
     <footer><Link className="brand" href="/">FANLINK<span>AFRICA</span></Link><small>Independent supporter marketplace. External provider links open in a new tab.</small></footer>
