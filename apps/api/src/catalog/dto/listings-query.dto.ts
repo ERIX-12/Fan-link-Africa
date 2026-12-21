@@ -14,6 +14,11 @@ export class ListingsQueryDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(80)
+  district?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(100)
   q?: string;
 
