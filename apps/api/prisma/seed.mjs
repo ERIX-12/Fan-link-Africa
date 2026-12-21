@@ -5,16 +5,22 @@ const prisma = new PrismaClient();
 
 const locations = [
   { iso2: 'UG', name: 'Uganda', defaultCurrency: 'UGX', cities: [
-    { name: 'Kampala', timezone: 'Africa/Kampala' },
-    { name: 'Hoima', timezone: 'Africa/Kampala' },
+    { name: 'Kampala', timezone: 'Africa/Kampala', district: 'Kampala', region: 'Central Uganda' },
+    { name: 'Hoima', timezone: 'Africa/Kampala', district: 'Hoima', region: 'Western Uganda' },
+    { name: 'Kyenjojo', timezone: 'Africa/Kampala', district: 'Kyenjojo', region: 'Western Uganda' },
+    { name: 'Kasese', timezone: 'Africa/Kampala', district: 'Kasese', region: 'Western Uganda' },
+    { name: 'Kabale', timezone: 'Africa/Kampala', district: 'Kabale', region: 'Southwestern Uganda' },
+    { name: 'Fort Portal', timezone: 'Africa/Kampala', district: 'Fort Portal City', region: 'Western Uganda' },
+    { name: 'Bundibugyo', timezone: 'Africa/Kampala', district: 'Bundibugyo', region: 'Western Uganda' },
+    { name: 'Mbarara', timezone: 'Africa/Kampala', district: 'Mbarara City', region: 'Western Uganda' },
   ] },
   { iso2: 'KE', name: 'Kenya', defaultCurrency: 'KES', cities: [
-    { name: 'Nairobi', timezone: 'Africa/Nairobi' },
+    { name: 'Nairobi', timezone: 'Africa/Nairobi', district: 'Nairobi', region: 'Kenya' },
   ] },
   { iso2: 'TZ', name: 'Tanzania', defaultCurrency: 'TZS', cities: [
-    { name: 'Dar es Salaam', timezone: 'Africa/Dar_es_Salaam' },
-    { name: 'Arusha', timezone: 'Africa/Dar_es_Salaam' },
-    { name: 'Zanzibar City', timezone: 'Africa/Dar_es_Salaam' },
+    { name: 'Dar es Salaam', timezone: 'Africa/Dar_es_Salaam', district: 'Dar es Salaam', region: 'Tanzania' },
+    { name: 'Arusha', timezone: 'Africa/Dar_es_Salaam', district: 'Arusha', region: 'Tanzania' },
+    { name: 'Zanzibar City', timezone: 'Africa/Dar_es_Salaam', district: 'Zanzibar', region: 'Tanzania' },
   ] },
 ];
 
@@ -36,10 +42,15 @@ async function main() {
     });
 
     for (const city of location.cities) {
+      const district = await prisma.district.upsert({
+        where: { name: city.district },
+        update: {},
+        create: { name: city.district, region: city.region },
+      });
       await prisma.city.upsert({
         where: { countryId_name: { countryId: country.id, name: city.name } },
-        update: { timezone: city.timezone },
-        create: { countryId: country.id, name: city.name, timezone: city.timezone },
+        update: { timezone: city.timezone, districtId: district.id },
+        create: { countryId: country.id, name: city.name, timezone: city.timezone, districtId: district.id },
       });
     }
   }
