@@ -34,3 +34,8 @@ Health check: GET /health. The API-only POST /run endpoint requires a signed req
 ## Deployment gate
 
 Do not expose this as a public service. Deploy as a private service, configure secrets in the host secret manager, and keep the API's AUTOMATION_WORKER_URL unset until the private worker has passed its health, signature, allowlist and staging tests. The production execution flag remains off by default. Do not enable production jobs until an administrator has reviewed the results and approved activation.
+
+
+## Critical isolation requirement
+
+Browser Use 1.0 executes model-authored Python in a persistent REPL. The Browser Use documentation warns that this code is not a sandbox and can inspect files and the environment of other processes it can access. In this worker design, the agent process receives `BROWSER_USE_API_KEY`; running its REPL under the same UID may expose that parent process environment through `/proc`. A separate UID alone is not a sufficient security boundary. Do not deploy or enable this worker with a live key until the agent runtime is isolated in a separate container/VM or replaced with the fully hosted Browser Use Agent API, and outbound network policy is enforced. The current Render production environment does not provide those controls in this setup.
