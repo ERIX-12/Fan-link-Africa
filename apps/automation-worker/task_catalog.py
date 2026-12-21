@@ -44,9 +44,9 @@ TASKS = {
         ),
     ),
     TaskType.SUPPORT_RESPONSE_DRAFT: TaskSpec(
-        path="/",
+        path="/help",
         instructions=(
-            "Read only the public FANLINK homepage and business onboarding information, then draft a short answer to this "
+            "Read only the public FANLINK help information and draft a short answer to this "
             "generic question: 'How can a business get listed on FANLINK AFRICA?' Do not "
             "submit support forms, send messages or emails, or collect names, emails or phone numbers."
         ),
