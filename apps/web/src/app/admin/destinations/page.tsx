@@ -27,7 +27,7 @@ export default function DestinationsAdminPage(){
  function changeField(id:string,key:keyof Entry,value:string){setRows(old=>old.map(row=>row.id===id?{...row,[key]:value}:row));}
  async function save(row:Entry,status?:string){
   setBusy(row.id);setError('');setMessage('');
-  try{const r=await fetch('/api/admin/destinations/'+row.id,{method:'PATCH',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({...row,status:status??row.status})});const d=await r.json();if(!r.ok)throw new Error(d.message??'Unable to save destination entry.');setMessage(status==='APPROVED'?'Destination approved and now visible to supporters.':'Destination changes saved.');await load();}
+  try{const r=await fetch('/api/admin/destinations/'+row.id,{method:'PATCH',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({section:row.section,name:row.name,city:row.city,detail:row.detail,href:row.href,action:row.action,kind:row.kind,status:status??row.status})});const d=await r.json();if(!r.ok)throw new Error(d.message??'Unable to save destination entry.');setMessage(status==='APPROVED'?'Destination approved and now visible to supporters.':'Destination changes saved.');await load();}
   catch(e){setError(e instanceof Error?e.message:'Unable to save destination.');}finally{setBusy('');}
  }
  return <Workspace kind="admin" active="Destinations" eyebrow="SUPPORTER DIRECTORY" title="Destination management" description="Review, approve and edit every curated hotel, attraction, restaurant, transport provider and shop shown to supporters.">
