@@ -5,7 +5,7 @@ import { AuthService } from './auth.service';
 
 function passwordHash(password: string) {
   const salt = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
-  return \`scrypt:\${salt}:\${scryptSync(password, salt, 64).toString('hex')}\`;
+  return 'scrypt:' + salt + ':' + scryptSync(password, salt, 64).toString('hex');
 }
 
 describe('AuthService authentication', () => {
