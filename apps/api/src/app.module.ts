@@ -13,5 +13,6 @@ import { PartnerCampaignsModule } from './partner-campaigns/partner-campaigns.mo
 import { HealthController } from './health/health.controller';
 import { HealthService } from './health/health.service';
 import { PrismaModule } from './prisma/prisma.module';
-@Module({ imports: [PrismaModule, AuthModule, CatalogModule, BookingsModule, BusinessLeadsModule, BusinessesModule, AdminModule, FavoritesModule, SupportModule, PartnerCampaignsModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }])], controllers: [HealthController], providers: [HealthService, { provide: APP_GUARD, useClass: ThrottlerGuard }] })
+import { AutomationModule } from './automation/automation.module';
+@Module({ imports: [PrismaModule, AuthModule, CatalogModule, BookingsModule, BusinessLeadsModule, BusinessesModule, AdminModule, FavoritesModule, SupportModule, PartnerCampaignsModule, AutomationModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }])], controllers: [HealthController], providers: [HealthService, { provide: APP_GUARD, useClass: ThrottlerGuard }] })
 export class AppModule {}
