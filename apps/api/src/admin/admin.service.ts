@@ -57,7 +57,8 @@ export class AdminService {
   if (process.env.EMAIL_PROVIDER?.toLowerCase() !== 'resend' || !apiKey || !sender || !appUrl) {
    return { status: 'not_configured', recipient, message: 'Email delivery is not configured. Check EMAIL_PROVIDER, EMAIL_API_KEY, EMAIL_FROM and PUBLIC_APP_URL on the API service.' };
   }
-  const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char);
+  const htmlEscapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => htmlEscapes[char] ?? char);
   const businessName = escapeHtml(input.business.displayName);
   const planName = escapeHtml(input.plan.name);
   const cityName = escapeHtml(input.business.cityName);
