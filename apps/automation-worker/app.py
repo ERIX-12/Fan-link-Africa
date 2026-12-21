@@ -71,6 +71,8 @@ async def run_job(request: Request):
 
     if os.getenv("AUTOMATION_AGENT_EXECUTION_ENABLED") != "true":
         raise HTTPException(status_code=503, detail="Agent execution is disabled pending security and staging approval")
+    if os.getenv("AUTOMATION_ENVIRONMENT") != "staging":
+        raise HTTPException(status_code=503, detail="Browser automation is restricted to a dedicated staging environment")
     base_url = os.getenv("FANLINK_APP_URL", "").rstrip("/")
     parsed = urlparse(base_url)
     if parsed.scheme != "https" or not parsed.hostname:
