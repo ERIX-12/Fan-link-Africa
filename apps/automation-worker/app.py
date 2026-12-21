@@ -56,7 +56,8 @@ def drop_agent_privileges() -> None:
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "worker": "fanlink-automation", "execution_enabled": os.getenv("AUTOMATION_AGENT_EXECUTION_ENABLED") == "true"}
+    ready = os.getenv("AUTOMATION_AGENT_EXECUTION_ENABLED") == "true" and os.getenv("AUTOMATION_ENVIRONMENT") == "staging" and bool(os.getenv("BROWSER_USE_API_KEY"))
+    return {"status": "ok", "worker": "fanlink-automation", "execution_enabled": ready, "environment": os.getenv("AUTOMATION_ENVIRONMENT", "unset")}
 
 
 @app.post("/run")
