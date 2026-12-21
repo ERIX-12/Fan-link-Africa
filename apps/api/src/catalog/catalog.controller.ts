@@ -7,6 +7,10 @@ import { ListingsQueryDto } from './dto/listings-query.dto';
 export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
 
+  @UseGuards(AuthGuard)
+  @Get('destinations')
+  getDestinations(@Query('section') section?: string) { return this.catalog.getDestinations(section); }
+
   @Get('categories')
   getCategories() { return this.catalog.getCategories(); }
 
