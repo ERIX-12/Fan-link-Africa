@@ -35,7 +35,7 @@ export class BusinessesService {
       if (!city) throw new NotFoundException('Selected city was not found');
       const duplicate = await tx.business.findFirst({ where: { legalName: { equals: dto.legalName.trim(), mode: 'insensitive' }, cityId: dto.cityId }, select: { id: true } });
       if (duplicate) throw new ConflictException('A business with this legal name is already registered in this city');
-      const business = await tx.business.create({ data: { legalName: dto.legalName.trim(), displayName: dto.displayName.trim(), cityId: dto.cityId, email: dto.email?.trim().toLowerCase(), phone: dto.phone?.trim(), status: BusinessStatus.PENDING_VERIFICATION, members: { create: { userId, role: 'OWNER' } } }, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { id: true, name: true, country: { select: { name: true, iso2: true } } } }, createdAt: true } });
+      const business = await tx.business.create({ data: { legalName: dto.legalName.trim(), displayName: dto.displayName.trim(), cityId: dto.cityId, email: dto.email?.trim().toLowerCase(), phone: dto.phone?.trim(), status: BusinessStatus.PENDING_VERIFICATION, members: { create: { userId, role: 'OWNER' } } }, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { id: true, name: true, district: { select: { name: true } }, country: { select: { name: true, iso2: true } } } }, createdAt: true } });
       await tx.businessSubscription.create({ data: { businessId: business.id, planId: plan.id, status: 'PENDING_REVIEW' } });
       // A supporter who applies to become a business owner moves into the
       // business onboarding queue. Admin activation is required before the
