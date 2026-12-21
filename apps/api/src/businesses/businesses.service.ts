@@ -17,7 +17,7 @@ export class BusinessesService {
       if (duplicate) throw new ConflictException('A business with this legal name is already registered or awaiting review in this city');
       const business = await tx.business.create({
         data: { legalName: dto.legalName.trim(), displayName: dto.displayName.trim(), cityId: dto.cityId, email: dto.email?.trim().toLowerCase(), phone: dto.phone?.trim(), status: BusinessStatus.PENDING_VERIFICATION },
-        select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { id: true, name: true, country: { select: { name: true, iso2: true } } } }, createdAt: true },
+        select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { id: true, name: true, district: { select: { name: true } }, country: { select: { name: true, iso2: true } } } }, createdAt: true },
       });
       await tx.businessSubscription.create({ data: { businessId: business.id, planId: plan.id, status: 'PENDING_REVIEW' } });
       await tx.auditLog.create({ data: { action: 'PUBLIC_BUSINESS_APPLICATION_SUBMITTED', entityType: 'Business', entityId: business.id, metadata: { status: business.status, contactEmail: business.email, planCode: plan.code, source: 'public_application_form' } } });
@@ -52,7 +52,7 @@ export class BusinessesService {
   }
 
   listMine(userId: string) {
-    return this.prisma.business.findMany({ where: { members: { some: { userId } } }, orderBy: { createdAt: 'desc' }, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { name: true, country: { select: { name: true } } } }, createdAt: true, _count: { select: { listings: true } } } });
+    return this.prisma.business.findMany({ where: { members: { some: { userId } } }, orderBy: { createdAt: 'desc' }, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { name: true, district: { select: { name: true } }, country: { select: { name: true } } } }, createdAt: true, _count: { select: { listings: true } } } });
   }
 
   async getMine(userId: string, businessId: string) {
