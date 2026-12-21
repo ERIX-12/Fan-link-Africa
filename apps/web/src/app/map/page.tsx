@@ -1,8 +1,9 @@
 import { SupporterMap } from '@/components/supporter-map';
+import { SupporterAccessGate } from '@/components/supporter-access-gate';
 
 export default function MapPage() {
   return (
-    <main className="app-page">
+    <SupporterAccessGate><main className="app-page">
       <header className="topbar">
         <a className="brand" href="/">FANLINK<span>AFRICA</span></a>
         <nav><a href="/discover">Discover</a><a href="/experience">Experiences</a><a className="nav-cta" href="/login">Sign in</a></nav>
@@ -14,6 +15,6 @@ export default function MapPage() {
       </section>
       <div className="page-content"><SupporterMap /></div>
       <footer><a className="brand" href="/">FANLINK<span>AFRICA</span></a><small>Location access is optional and controlled by you.</small></footer>
-    </main>
+    </main></SupporterAccessGate>
   );
 }

@@ -26,13 +26,18 @@ export default function RegisterPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(', ') : data.message ?? 'Registration failed');
-      router.push('/login?registered=1');
+      const requested = new URLSearchParams(window.location.search).get('next');
+      const safeNext = requested && requested.startsWith('/') && !requested.startsWith('//') && !['/login', '/register'].includes(requested) ? requested : null;
+      router.push('/login?registered=1' + (safeNext ? '&next=' + encodeURIComponent(safeNext) : ''));
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Registration failed');
     } finally {
       setBusy(false);
     }
   }
+
+  const requestedNext = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') : null;
+  const loginHref = requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? '/login?next=' + encodeURIComponent(requestedNext) : '/login';
 
   return (
     <main className="auth-layout">
@@ -49,7 +54,7 @@ export default function RegisterPage() {
           <button className="primary-button" disabled={busy}>{busy ? 'Creating account…' : 'Create account →'}</button>
         </form>
         {message && <p className="form-message" role="status">{message}</p>}
-        <p className="auth-switch">Already registered? <Link href="/login">Sign in</Link></p>
+        <p className="auth-switch">Already registered? <Link href={loginHref}>Sign in</Link></p>
         <Link className="back-link" href="/">← Back to home</Link>
       </section>
       <small className="auth-foot">Your match. Your city. Your experience.</small>
