@@ -86,3 +86,10 @@
 .supporter-map-destination-link{font-size:10px;font-weight:800;color:#426b35;margin-top:auto}
 @media(max-width:900px){.supporter-map-destinations{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.supporter-map-destinations{grid-template-columns:1fr}.supporter-map-destination{padding:14px}.supporter-map-filters{gap:6px}.supporter-map-filters .filter{font-size:10px;padding:8px 10px}}
+
+/* Persistent WhatsApp onboarding support */
+.whatsapp-support{position:fixed;right:22px;bottom:22px;z-index:1000;display:inline-flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:13px 17px;border:2px solid #fff;border-radius:999px;background:#143d31;color:#fff;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.1px;box-shadow:0 8px 28px #10251f35;transition:transform .18s ease,background .18s ease}
+.whatsapp-support:hover{background:#245b45;transform:translateY(-2px)}
+.whatsapp-support:focus-visible{outline:3px solid #b9f36a;outline-offset:4px}
+.whatsapp-support svg{width:23px;height:23px;flex:0 0 23px}
+@media(max-width:560px){.whatsapp-support{right:14px;bottom:14px;padding:12px 15px;font-size:11px}.whatsapp-support svg{width:21px;height:21px;flex-basis:21px}}
