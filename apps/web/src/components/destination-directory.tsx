@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SupporterAccessGate } from '@/components/supporter-access-gate';
 
 type DirectoryKey = 'stay' | 'move' | 'eat' | 'experience' | 'shop';
 type Place = { name: string; city: string; detail: string; href: string; action: string; kind: string };
@@ -143,7 +144,7 @@ const directories: Record<DirectoryKey, { title: string; intro: string; places: 
 const keys: DirectoryKey[] = ['stay', 'move', 'eat', 'experience', 'shop'];
 export function DestinationDirectory({ section }: { section: DirectoryKey }) {
   const directory = directories[section];
-  return <main className="app-page destination-page">
+  return <SupporterAccessGate><main className="app-page destination-page">
     <header className="topbar"><Link className="brand" href="/">FANLINK<span>AFRICA</span></Link><nav><Link href="/discover">Discover</Link><Link href="/business/register">For businesses</Link><Link className="nav-cta" href="/login">Sign in</Link></nav></header>
     <section className="page-hero"><p className="eyebrow">FANLINK AFRICA · {section.toUpperCase()}</p><h1>{directory.title}</h1><p>{directory.intro}</p></section>
     <nav className="directory-tabs" aria-label="Explore categories">{keys.map(key => <Link key={key} className={key === section ? 'selected' : ''} href={key === 'experience' ? '/experience' : '/' + key}>{key === 'experience' ? 'Experience' : key[0].toUpperCase() + key.slice(1)}</Link>)}</nav>
@@ -152,5 +153,5 @@ export function DestinationDirectory({ section }: { section: DirectoryKey }) {
       <aside className="directory-note"><strong>Booking and safety note</strong><p>{directory.guidance}</p><p>Want to see more verified local providers? <Link href="/discover">Search FANLINK listings</Link> or <Link href="/business/register">list a business</Link>.</p></aside>
     </section>
     <footer><Link className="brand" href="/">FANLINK<span>AFRICA</span></Link><small>Independent supporter marketplace. External provider links open in a new tab.</small></footer>
-  </main>;
+  </main></SupporterAccessGate>;
 }
