@@ -15,7 +15,7 @@ type AuthenticatedRequest = Request & { user: { id: string; role: string } };
 export class AutomationController {
   constructor(private readonly automation: AutomationService) {}
 
-  @Post('jobs')
+  @Get('status')\n  getStatus() {\n    return this.automation.getStatus();\n  }\n\n  @Post('jobs')
   createJob(@Body() dto: CreateAutomationJobDto, @Req() req: AuthenticatedRequest) {
     return this.automation.createJob(req.user.id, dto.taskType);
   }
