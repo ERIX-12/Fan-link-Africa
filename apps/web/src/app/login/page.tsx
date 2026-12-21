@@ -54,7 +54,7 @@ export default function LoginPage() {
         <p className="auth-intro">Sign in to continue your FANLINK AFRICA experience.</p>
         <form onSubmit={submit}>
           <label>Email address<input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" /></label>
-          <label>Password<PasswordInput value={password} onChange={setPassword} minLength={10} autoComplete="current-password" /></label>
+          <label>Password<PasswordInput value={password} onChange={setPassword} autoComplete="current-password" /></label>
           <div className="auth-forgot-row"><Link href="/forgot-password">Forgot password?</Link></div>
           <button className="primary-button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in →'}</button>
         </form>
