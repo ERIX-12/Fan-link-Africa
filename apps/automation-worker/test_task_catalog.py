@@ -1,5 +1,34 @@
+import os
 import unittest
+from unittest.mock import patch
+from app import validated_staging_origin
 from task_catalog import TASKS, TaskType, get_task
+
+
+class StagingOriginTests(unittest.TestCase):
+    def test_requires_exact_staging_host(self):
+        with patch.dict(os.environ, {
+            "FANLINK_APP_URL": "https://fanlink-africa-staging.onrender.com",
+            "FANLINK_STAGING_HOST": "fanlink-africa-staging.onrender.com",
+        }, clear=False):
+            self.assertEqual(
+                validated_staging_origin(),
+                ("https://fanlink-africa-staging.onrender.com", "fanlink-africa-staging.onrender.com"),
+            )
+
+    def test_rejects_production_host_even_if_environment_says_staging(self):
+        with patch.dict(os.environ, {
+            "FANLINK_APP_URL": "https://fanlink-africa-7kqu.onrender.com",
+            "FANLINK_STAGING_HOST": "fanlink-africa-7kqu.onrender.com",
+        }, clear=False):
+            self.assertIsNone(validated_staging_origin())
+
+    def test_rejects_mismatched_host(self):
+        with patch.dict(os.environ, {
+            "FANLINK_APP_URL": "https://fanlink-africa-7kqu.onrender.com",
+            "FANLINK_STAGING_HOST": "fanlink-africa-staging.onrender.com",
+        }, clear=False):
+            self.assertIsNone(validated_staging_origin())
 
 
 class TaskCatalogTests(unittest.TestCase):
