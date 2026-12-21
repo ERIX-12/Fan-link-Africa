@@ -30,11 +30,15 @@ export default function Page(){
  const [busy,setBusy]=useState('');
  const [feedback,setFeedback]=useState<Feedback|null>(null);
 
- async function load(view=filter){
+ async function fetchRows(view=filter){
   const r=await fetch('/api/admin/business-subscriptions'+(view==='ALL'?'':'?status='+encodeURIComponent(view)),{credentials:'include',cache:'no-store'});
   const d=await responseData<Row[]>(r);
-  setRows(Array.isArray(d)?d:[]);
   return Array.isArray(d)?d:[];
+ }
+ async function load(view=filter){
+  const next=await fetchRows(view);
+  setRows(next);
+  return next;
  }
 
  useEffect(()=>{
@@ -47,6 +51,7 @@ export default function Page(){
    setFeedback({kind:'error',title:'Approval note required',detail:'Enter an approval note of at least 3 characters before activating this subscription.'});
    return;
   }
+  const originalFilter=filter;
   setBusy(id);
   setFeedback(null);
   try{
@@ -55,26 +60,32 @@ export default function Page(){
    });
    const d=await responseData<{status:string;business?:{id:string;status:string};emailNotification?:{status:string;recipient?:string;message:string}}>(r);
    if(d.status!=='ACTIVE'||d.business?.status!=='VERIFIED'){
-    throw new Error('The server did not confirm both an ACTIVE subscription and a VERIFIED business. No success confirmation was issued.');
+    throw new Error('The server did not confirm both an ACTIVE subscription and a VERIFIED business. The application has been retained for review.');
    }
 
-   const activeRows=await load('ACTIVE');
+   // Fetch into a local variable first. Never replace the visible pending queue
+   // until the database read confirms that both persisted statuses are correct.
+   const activeRows=await fetchRows('ACTIVE');
    const persisted=activeRows.find(row=>row.id===id);
    if(!persisted||persisted.status!=='ACTIVE'||persisted.business.status!=='VERIFIED'){
-    throw new Error('The activation response was received, but the refreshed subscription list did not confirm the saved ACTIVE and VERIFIED statuses. Check Business Management and refresh before retrying.');
+    throw new Error('The activation response was received, but the database refresh did not confirm ACTIVE and VERIFIED. The application remains in the review queue.');
    }
 
+   setRows(activeRows);
    setFilter('ACTIVE');
    const emailDetail=d.emailNotification?.status==='sent'
-    ? ' Approval email sent to '+(d.emailNotification.recipient??'the business contact')+'.'
-    : ' Approval email was not sent: '+(d.emailNotification?.message??'The API did not return an email delivery result.');
+    ? ' Approval email accepted by Resend for '+(d.emailNotification.recipient??'the business contact')+'.'
+    : ' Approval email was not confirmed: '+(d.emailNotification?.message??'The API did not return an email delivery result.');
    setFeedback({
     kind:d.emailNotification?.status==='sent'?'success':'error',
     title:d.emailNotification?.status==='sent'?'Business successfully verified':'Business verified; approval email needs attention',
-    detail:persisted.business.displayName+' is now VERIFIED and its '+persisted.plan.tier+' '+persisted.plan.interval+' subscription is ACTIVE. The saved status was confirmed after refreshing the subscription list.'+emailDetail+' Owner account activation remains a separate onboarding step.'
+    detail:persisted.business.displayName+' is now VERIFIED and its '+persisted.plan.tier+' '+persisted.plan.interval+' subscription is ACTIVE. Both saved statuses were confirmed by a fresh database-backed list request.'+emailDetail+' Owner account activation remains a separate onboarding step.'
    });
   }catch(e){
-   setFeedback({kind:'error',title:'Verification was not confirmed',detail:e instanceof Error?e.message:'Activation failed. Refresh the page and check the business status before retrying.'});
+   // Restore the original view from the server. A failed verification must never
+   // leave the UI showing an empty queue because an ACTIVE-only refresh ran.
+   try{setRows(await fetchRows(originalFilter));}catch{/* retain the last known rows and show the original failure */}
+   setFeedback({kind:'error',title:'Verification was not confirmed',detail:(e instanceof Error?e.message:'Activation failed. Refresh the page and check the business status before retrying.')+' No application has been removed from the review queue by this page.'});
   }finally{
    setBusy('');
   }
