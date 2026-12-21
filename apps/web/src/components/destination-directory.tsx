@@ -145,7 +145,7 @@ const keys: DirectoryKey[] = ['stay', 'move', 'eat', 'experience', 'shop'];
 export function DestinationDirectory({ section }: { section: DirectoryKey }) {
   const directory = directories[section];
   return <SupporterAccessGate><main className="app-page destination-page">
-    <header className="topbar"><Link className="brand" href="/">FANLINK<span>AFRICA</span></Link><nav><Link href="/discover">Discover</Link><Link href="/business/register">For businesses</Link><Link className="nav-cta" href="/login">Sign in</Link></nav></header>
+    <header className="topbar"><Link className="brand" href="/">FANLINK<span>AFRICA</span></Link><nav><Link href="/discover">Discover</Link><Link href="/map">Explore map</Link><Link href="/business/register">For businesses</Link><Link className="nav-cta" href="/login">Sign in</Link></nav></header>
     <section className="page-hero"><p className="eyebrow">FANLINK AFRICA · {section.toUpperCase()}</p><h1>{directory.title}</h1><p>{directory.intro}</p></section>
     <nav className="directory-tabs" aria-label="Explore categories">{keys.map(key => <Link key={key} className={key === section ? 'selected' : ''} href={key === 'experience' ? '/experience' : '/' + key}>{key === 'experience' ? 'Experience' : key[0].toUpperCase() + key.slice(1)}</Link>)}</nav>
     <section className="directory-content"><div className="directory-heading"><div><p className="eyebrow">FEATURED PLACES & PROVIDERS</p><h2>Explore {section === 'shop' ? 'shopping' : section === 'stay' ? 'places to stay' : section === 'move' ? 'transport providers' : section === 'eat' ? 'places to eat' : 'experiences'}</h2></div><span>{directory.places.length} featured links</span></div>
