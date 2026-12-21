@@ -40,7 +40,7 @@ export class AutomationService {
         signal: AbortSignal.timeout(115_000),
       });
       if (!response.ok) throw new Error('Worker returned HTTP ' + response.status);
-      const result = await response.json() as { status?: string; summary?: string; task_type?: string };
+      const result = await response.json() as { job_id?: string; status?: string; summary?: string; task_type?: string };
       if (result.job_id !== job.id || result.task_type !== taskType || result.status !== 'completed' || typeof result.summary !== 'string') throw new Error('Worker returned an invalid or incomplete result');
       const completed = await this.prisma.automationJob.update({
         where: { id: job.id },
