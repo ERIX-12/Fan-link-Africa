@@ -36,8 +36,13 @@ async def main() -> None:
     )
     try:
         result = await agent.run(max_steps=12, timeout=90)
-        summary = str(result.final_result() or "The browser task finished without a report.")[:4000]
-        status = str(getattr(result, "status", "unknown"))
+        status = str(result.status)
+        final_result = result.final_result()
+        if status != "completed" or not isinstance(final_result, str) or not final_result.strip():
+            raise RuntimeError("Browser Use did not deliver a completed report")
+        if result.success is False:
+            raise RuntimeError("Browser Use judged the task unsuccessful")
+        summary = final_result.strip()[:4000]
         print(json.dumps({"job_id": job_id, "task_type": task_type.value, "status": status, "summary": summary}))
     finally:
         try:
