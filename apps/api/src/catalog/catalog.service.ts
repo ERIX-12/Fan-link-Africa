@@ -37,7 +37,7 @@ export class CatalogService {
     const limit = query.limit ?? 20;
     const where: Prisma.ListingWhereInput = {
       status: ListingStatus.PUBLISHED,
-      business: { status: BusinessStatus.VERIFIED, subscriptions: { some: { status: 'ACTIVE', startsAt: { lte: new Date() }, endsAt: { gt: new Date() } } }, ...(query.city ? { city: { name: { equals: query.city, mode: 'insensitive' } } } : {}), ...(query.district ? { city: { district: { name: { equals: query.district, mode: 'insensitive' } } } } : {}) },
+      business: { status: BusinessStatus.VERIFIED, subscriptions: { some: { status: 'ACTIVE', startsAt: { lte: new Date() }, endsAt: { gt: new Date() } } }, ...(query.city || query.district ? { city: { ...(query.city ? { name: { equals: query.city, mode: 'insensitive' } } : {}), ...(query.district ? { district: { name: { equals: query.district, mode: 'insensitive' } } } : {}) } } : {}) },
       ...(query.category ? { category: { slug: query.category } } : {}),
       ...(query.q ? { OR: [{ title: { contains: query.q, mode: 'insensitive' } }, { description: { contains: query.q, mode: 'insensitive' } }] } : {}),
     };
@@ -45,7 +45,7 @@ export class CatalogService {
       this.prisma.listing.count({ where }),
       this.prisma.listing.findMany({
         where,
-        select: { id: true, title: true, description: true, currency: true, priceMinor: true, category: { select: { slug: true, name: true } }, business: { select: { displayName: true, city: { select: { name: true, timezone: true, country: { select: { iso2: true, name: true } } } } } } },
+        select: { id: true, title: true, description: true, currency: true, priceMinor: true, category: { select: { slug: true, name: true } }, business: { select: { displayName: true, city: { select: { name: true, timezone: true, district: { select: { name: true } }, country: { select: { iso2: true, name: true } } } } } } },
         orderBy: { createdAt: 'desc' }, skip: (page - 1) * limit, take: limit,
       }),
     ]);
