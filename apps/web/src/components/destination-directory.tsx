@@ -38,18 +38,18 @@ export function DestinationDirectory({ section }: { section: DirectoryKey }) {
       .then(async response => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.message ?? 'Unable to load verified FANLINK businesses.');
-        return data as { items?: LiveListing[] };
+        return { data: data as { items?: LiveListing[] }, stale: response.headers.get('X-FANLINK-Fallback') === 'offline-cache' };
       })
-      .then(data => { if (active) setListings(data.items ?? []); })
+      .then(({ data, stale }) => { if (active) { setListings(data.items ?? []); if (stale) setListingError('Offline mode: showing cached listings. Confirm current prices and availability before reserving.'); } })
       .catch(error => { if (active) setListingError(error instanceof Error ? error.message : 'Unable to load live businesses.'); })
       .finally(() => { if (active) setLoadingListings(false); });
     fetch(`/api/catalog/destinations?section=${section}`, { credentials: 'include', cache: 'no-store' })
       .then(async response => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.message ?? 'Unable to load approved destination information.');
-        return data as DirectoryEntry[];
+        return { data: data as DirectoryEntry[], stale: response.headers.get('X-FANLINK-Fallback') === 'offline-cache' };
       })
-      .then(data => { if (active) setPlaces(data); })
+      .then(({ data, stale }) => { if (active) { setPlaces(data); if (stale) setPlacesError('Offline mode: showing cached destination information. Verify details before travelling.'); } })
       .catch(error => { if (active) { setPlaces(directory.places.map((place, index) => ({ id: `curated-${section}-${index}`, section, name: place.name, city: place.city, detail: place.detail, href: place.href, action: place.action, kind: place.kind }))); setPlacesError('Live destination data is temporarily unavailable. Showing the built-in destination guide instead; verify details with the provider before travelling.'); } })
       .finally(() => { if (active) setLoadingPlaces(false); });
     return () => { active = false; };
