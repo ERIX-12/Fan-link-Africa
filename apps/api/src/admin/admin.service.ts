@@ -56,7 +56,7 @@ export class AdminService {
    const current=await tx.destinationEntry.findUnique({where:{id}});
    if(!current) throw new NotFoundException('Destination entry not found');
    if(input.section && !['stay','move','eat','experience','shop'].includes(input.section)) throw new BadRequestException('Invalid directory section');
-   if(input.href && !/^(https?:\\/\\/|tel:)/i.test(input.href)) throw new BadRequestException('Destination link must use https, http or tel.');
+   if(input.href && !(input.href.startsWith('https://') || input.href.startsWith('http://') || input.href.startsWith('tel:'))) throw new BadRequestException('Destination link must use https, http or tel.');
    const updated=await tx.destinationEntry.update({where:{id},data:{
     ...(input.name!==undefined?{name:input.name.trim()}:{}),
     ...(input.city!==undefined?{city:input.city.trim()}:{}),
