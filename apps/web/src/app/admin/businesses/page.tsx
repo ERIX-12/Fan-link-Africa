@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react';
 import {Workspace,Metrics} from '@/components/workspaces';
 
-type Subscription={status:string;startsAt:string|null;endsAt:string|null;plan:{code:string;tier:string;interval:string;currency:string}};
+type Subscription={id:string;status:string;startsAt:string|null;endsAt:string|null;plan:{code:string;tier:string;interval:string;currency:string}};
 type Business={id:string;legalName:string;displayName:string;status:string;email?:string|null;phone?:string|null;city:{name:string;district?:{name:string}|null;country:{name:string}};createdAt:string;members:{role:string;user:{email?:string|null}}[];subscriptions:Subscription[];_count:{listings:number}};
 type Feedback={kind:'success'|'error';title:string;detail:string};
 const nextActions:Record<string,string[]>={PENDING_VERIFICATION:['VERIFIED','REJECTED'],REJECTED:['PENDING_VERIFICATION'],VERIFIED:['SUSPENDED'],SUSPENDED:['VERIFIED'],DRAFT:['PENDING_VERIFICATION']};
@@ -66,6 +66,24 @@ export default function Page(){
   }
  }
 
+ // Verifying a new application and activating its subscription are one server action.
+ async function verifyBusiness(b:Business,subscriptionId:string){
+  const note=window.prompt('Verify '+b.displayName+'? This also activates its subscription and starts the paid term.\n\nEnter an approval or payment note:')?.trim();
+  if(note===undefined)return;
+  if(note.length<3){setFeedback({kind:'error',title:'Business not verified',detail:'Enter a note of at least 3 characters.'});return;}
+  setBusy(b.id);setFeedback(null);
+  try{
+   const result=await readResponse<{emailNotification?:{status:string;message:string}}>(await fetch('/api/admin/business-subscriptions/'+subscriptionId+'/activate',{method:'PATCH',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({note})}));
+   const saved=(await load()).find(row=>row.id===b.id);
+   if(saved?.status!=='VERIFIED')throw new Error('The refreshed records do not show this business as VERIFIED.');
+   setFilter('ALL');
+   const email=result.emailNotification;
+   setFeedback({kind:'success',title:'Business verified',detail:b.displayName+' is now VERIFIED and its subscription is ACTIVE.'+(email&&email.status!=='sent'?' Approval email not sent: '+email.message:'')});
+  }catch(e){
+   setFeedback({kind:'error',title:'Business not verified',detail:e instanceof Error?e.message:'Please try again.'});
+  }finally{setBusy('');}
+ }
+
  async function linkOwner(b:Business){
   const email=window.prompt('Email of the registered account that owns '+b.displayName,b.email??'')?.trim();
   if(!email)return;
@@ -87,7 +105,7 @@ export default function Page(){
    ['Verified',String(rows.filter(r=>r.status==='VERIFIED').length),'Approved businesses']
   ]}/>
   <section className="workspace-panel">
-   <label>Filter<select value={filter} onChange={e=>setFilter(e.target.value)}>
+   <label>Show businesses with status<select value={filter} onChange={e=>setFilter(e.target.value)}>
     <option value="ALL">All statuses</option>{['PENDING_VERIFICATION','VERIFIED','REJECTED','SUSPENDED'].map(s=><option key={s}>{s}</option>)}
    </select></label>
    {feedback&&<div className={'verification-feedback '+feedback.kind} role={feedback.kind==='success'?'status':'alert'} aria-live={feedback.kind==='success'?'polite':'assertive'}>
@@ -101,10 +119,10 @@ export default function Page(){
      <td>{sub?<><strong>{sub.status}</strong><small>{sub.plan.tier} · {sub.plan.interval}{sub.endsAt?' · until '+new Date(sub.endsAt).toLocaleDateString():''}</small></>:'No subscription'}</td>
      <td>{b._count.listings}</td>
      <td><strong>{b.status==='VERIFIED'?'VERIFIED ✓':b.status}</strong>{b.status==='VERIFIED'&&sub?.status==='ACTIVE'&&<small>Verified through active subscription</small>}</td>
-     <td><select disabled={busy===b.id} value="" onChange={e=>{if(e.target.value)change(b.id,e.target.value);}}><option value="">Choose…</option>{(nextActions[b.status]??[]).map(s=><option key={s} value={s}>{s}</option>)}</select></td>
+     <td>{b.status==='PENDING_VERIFICATION'&&sub&&sub.status!=='CANCELLED'&&<button disabled={busy===b.id} onClick={()=>verifyBusiness(b,sub.id)}>{busy===b.id?'Working…':'Verify business'}</button>}<select aria-label={'Other actions for '+b.displayName} disabled={busy===b.id} value="" onChange={e=>{if(e.target.value)change(b.id,e.target.value);}}><option value="">Other actions…</option>{(nextActions[b.status]??[]).filter(s=>s!=='VERIFIED'||sub?.status==='ACTIVE').filter(s=>!(b.status==='PENDING_VERIFICATION'&&s==='VERIFIED')).map(s=><option key={s} value={s}>{s}</option>)}</select></td>
     </tr>})}
    </tbody></table></div>
-   {visible.length===0&&<p>No business applications in this view.</p>}
+   {visible.length===0&&<p>No businesses have the status {filter}.{rows.length>0&&<> <button onClick={()=>setFilter('ALL')}>Show all {rows.length}</button></>}</p>}
   </section>
  </Workspace>;
 }
