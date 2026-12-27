@@ -110,7 +110,7 @@ export default function Page(){
      <td><strong>{r.plan.tier} · {r.plan.interval}</strong><small>{money(r)}</small></td>
      <td><span className={r.business.status==='VERIFIED'?'verification-status verified':'verification-status'}>{r.business.status==='VERIFIED'?'VERIFIED ✓':r.business.status}</span></td>
      <td><span className={r.status==='ACTIVE'?'verification-status verified':'verification-status'}>{r.status}</span>{r.endsAt&&<small>Until {new Date(r.endsAt).toLocaleDateString()}</small>}</td>
-     <td>{r.status==='PENDING_REVIEW'?<><input value={notes[r.id]??''} onChange={e=>setNotes(v=>({...v,[r.id]:e.target.value}))} placeholder="Approval / offline payment note" aria-label={'Approval note for '+r.business.displayName}/><button disabled={busy===r.id||(notes[r.id]??'').trim().length<3} onClick={()=>activate(r.id)}>{busy===r.id?'Activating…':'Activate for plan term'}</button></>:'—'}</td>
+     <td>{r.status==='PENDING_REVIEW'||r.status==='EXPIRED'?<><input value={notes[r.id]??''} onChange={e=>setNotes(v=>({...v,[r.id]:e.target.value}))} placeholder="Approval / offline payment note" aria-label={'Approval note for '+r.business.displayName}/><button disabled={busy===r.id||(notes[r.id]??'').trim().length<3} onClick={()=>activate(r.id)}>{busy===r.id?'Activating…':r.status==='EXPIRED'?'Renew for plan term':'Activate for plan term'}</button></>:'—'}</td>
     </tr>)}
    </tbody></table></div>
    {rows.length===0&&<p>No subscription requests in this view.</p>}

@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { randomUUID } from 'node:crypto';
 import { BookingStatus, BusinessStatus, ListingStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { currentSubscriptionWhere } from '../subscriptions/subscription.rules';
 import { CreateBookingDto } from './bookings.dto';
 
 @Injectable()
@@ -24,7 +25,7 @@ export class BookingsService {
         }
 
         const listing = await tx.listing.findFirst({
-          where: { id: dto.listingId, status: ListingStatus.PUBLISHED, business: { status: BusinessStatus.VERIFIED, subscriptions: { some: { status: 'ACTIVE', startsAt: { lte: new Date() }, endsAt: { gt: new Date() } } } } },
+          where: { id: dto.listingId, status: ListingStatus.PUBLISHED, business: { status: BusinessStatus.VERIFIED, subscriptions: { some: currentSubscriptionWhere() } } },
           select: { id: true, currency: true, priceMinor: true, title: true },
         });
         if (!listing) throw new NotFoundException('Published listing not found');

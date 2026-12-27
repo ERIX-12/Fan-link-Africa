@@ -5,7 +5,7 @@ import { AuthGuard } from '../auth/auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { AdminService } from './admin.service';
-import { UpdateBusinessLeadStatusDto, UpdateBusinessStatusDto, UpdateListingStatusDto, UpdatePartnerCampaignStatusDto, UpdateSupportTicketStatusDto, ActivateBusinessSubscriptionDto } from './admin.dto';
+import { UpdateBusinessLeadStatusDto, UpdateBusinessStatusDto, UpdateListingStatusDto, UpdatePartnerCampaignStatusDto, UpdateSupportTicketStatusDto, ActivateBusinessSubscriptionDto, LinkBusinessOwnerDto } from './admin.dto';
 type AuthenticatedRequest = Request & { user: { id: string; role: string } };
 @Controller('admin')
 @UseGuards(AuthGuard, RolesGuard)
@@ -33,6 +33,7 @@ export class AdminController {
  @Patch('business-subscriptions/:id/activate') activateBusinessSubscription(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ActivateBusinessSubscriptionDto, @Req() req: AuthenticatedRequest) { return this.admin.activateBusinessSubscription(id, req.user.id, dto.note); }
  @Get('businesses') listBusinesses(@Query('status') status?: BusinessStatus) { return this.admin.listBusinesses(status); }
  @Patch('businesses/:id/status') updateBusinessStatus(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateBusinessStatusDto, @Req() req: AuthenticatedRequest) { return this.admin.updateBusinessStatus(id, dto.status, req.user.id); }
+ @Patch('businesses/:id/owner') linkBusinessOwner(@Param('id', ParseUUIDPipe) id: string, @Body() dto: LinkBusinessOwnerDto, @Req() req: AuthenticatedRequest) { return this.admin.linkBusinessOwner(id, dto.email, req.user.id); }
  @Patch('users/:id/activate') activateUser(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) { return this.admin.activateUser(id, req.user.id); }
  @Post('bookings/expire') expireBookings(@Req() req: AuthenticatedRequest) { return this.admin.expireBookings(req.user.id); }
 }

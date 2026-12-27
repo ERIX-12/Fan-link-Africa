@@ -1,7 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AccountStatus, BusinessLeadStatus, BusinessStatus, DestinationStatus, ListingStatus, PartnerCampaignStatus, SupportTicketStatus } from '@prisma/client';
 import { BookingsService } from '../bookings/bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { addTerm, currentSubscriptionWhere, expireLapsedSubscriptions } from '../subscriptions/subscription.rules';
 @Injectable()
 export class AdminService {
  constructor(private readonly prisma: PrismaService, private readonly bookings: BookingsService) {}
@@ -28,7 +29,7 @@ export class AdminService {
  listAudit() { return this.prisma.auditLog.findMany({orderBy:{createdAt:'desc'},take:200,select:{id:true,action:true,entityType:true,entityId:true,metadata:true,createdAt:true,actorId:true}}); }
  listUsers() { return this.prisma.user.findMany({ orderBy:{createdAt:'desc'}, take:200, select:{id:true,email:true,phone:true,role:true,status:true,createdAt:true,profile:{select:{fullName:true}}} }); }
  listListings(status?: ListingStatus) { return this.prisma.listing.findMany({ where: status ? {status} : {}, orderBy:{createdAt:'desc'}, take:200, select:{id:true,title:true,description:true,status:true,currency:true,priceMinor:true,createdAt:true,category:{select:{name:true}},business:{select:{id:true,displayName:true,status:true,city:{select:{name:true}}}},inventory:{select:{availableUnits:true}}} }).then(rows=>rows.map(row=>({...row,priceMinor:row.priceMinor.toString()}))); }
- async updateListingStatus(id:string,status:ListingStatus,actorId:string) { return this.prisma.$transaction(async tx=>{ const current=await tx.listing.findUnique({where:{id},select:{id:true,status:true,businessId:true,business:{select:{status:true}}}}); if(!current) throw new NotFoundException('Listing not found'); const allowed:Record<ListingStatus,ListingStatus[]>={DRAFT:['PENDING_REVIEW'],PENDING_REVIEW:['PUBLISHED','PAUSED'],PUBLISHED:['PAUSED','ARCHIVED'],PAUSED:['PENDING_REVIEW','PUBLISHED','ARCHIVED'],ARCHIVED:[]}; if(current.status!==status&&!allowed[current.status].includes(status)) throw new BadRequestException('This listing status transition is not permitted'); if(status===ListingStatus.PUBLISHED&&current.business.status!==BusinessStatus.VERIFIED) throw new BadRequestException('A verified business is required before publishing'); if(status===ListingStatus.PUBLISHED){const active=await tx.businessSubscription.findFirst({where:{businessId:current.businessId,status:'ACTIVE',startsAt:{lte:new Date()},endsAt:{gt:new Date()}},select:{id:true}});if(!active)throw new BadRequestException('An active business subscription is required before publishing');} const updated=await tx.listing.update({where:{id},data:{status},select:{id:true,title:true,status:true,updatedAt:true}}); await tx.auditLog.create({data:{actorId,action:'LISTING_MODERATION_STATUS_UPDATED',entityType:'Listing',entityId:id,metadata:{from:current.status,to:status}}}); return updated; }); }
+ async updateListingStatus(id:string,status:ListingStatus,actorId:string) { return this.prisma.$transaction(async tx=>{ const current=await tx.listing.findUnique({where:{id},select:{id:true,status:true,businessId:true,business:{select:{status:true}}}}); if(!current) throw new NotFoundException('Listing not found'); const allowed:Record<ListingStatus,ListingStatus[]>={DRAFT:['PENDING_REVIEW'],PENDING_REVIEW:['PUBLISHED','PAUSED'],PUBLISHED:['PAUSED','ARCHIVED'],PAUSED:['PENDING_REVIEW','PUBLISHED','ARCHIVED'],ARCHIVED:[]}; if(current.status!==status&&!allowed[current.status].includes(status)) throw new BadRequestException('This listing status transition is not permitted'); if(status===ListingStatus.PUBLISHED&&current.business.status!==BusinessStatus.VERIFIED) throw new BadRequestException('A verified business is required before publishing'); if(status===ListingStatus.PUBLISHED){const active=await tx.businessSubscription.findFirst({where:{businessId:current.businessId,...currentSubscriptionWhere()},select:{id:true}});if(!active)throw new BadRequestException('An active business subscription is required before publishing');} const updated=await tx.listing.update({where:{id},data:{status},select:{id:true,title:true,status:true,updatedAt:true}}); await tx.auditLog.create({data:{actorId,action:'LISTING_MODERATION_STATUS_UPDATED',entityType:'Listing',entityId:id,metadata:{from:current.status,to:status}}}); return updated; }); }
 
  async importDestinations(entries: Array<{section:string;name:string;city:string;detail:string;href:string;action:string;kind:string}>, actorId:string) {
   if (!Array.isArray(entries) || entries.length > 500) throw new BadRequestException('Provide up to 500 destination entries.');
@@ -76,11 +77,15 @@ export class AdminService {
 
  listBusinessLeads(status?: BusinessLeadStatus) { return this.prisma.businessLead.findMany({ ...(status ? { where: { status } } : {}), orderBy: { createdAt: 'desc' }, take: 100, select: { id: true, businessName: true, contactName: true, email: true, phone: true, city: true, category: true, status: true, createdAt: true } }); }
  async updateBusinessLeadStatus(id: string, status: BusinessLeadStatus, actorId: string) { return this.prisma.$transaction(async tx => { const current = await tx.businessLead.findUnique({ where: { id }, select: { id: true, status: true } }); if (!current) throw new NotFoundException('Business enquiry not found'); const updated = await tx.businessLead.update({ where: { id }, data: { status } }); await tx.auditLog.create({ data: { actorId, action: 'BUSINESS_LEAD_STATUS_UPDATED', entityType: 'BusinessLead', entityId: id, metadata: { from: current.status, to: status } } }); return updated; }); }
- listBusinesses(status?: BusinessStatus) { return this.prisma.business.findMany({ ...(status ? { where: { status } } : {}), orderBy: { createdAt: 'desc' }, take: 100, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { name: true, district: { select: { name: true } }, country: { select: { name: true } } } }, createdAt: true, members: { select: { user: { select: { id: true, email: true } }, role: true } }, subscriptions: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, startsAt: true, endsAt: true, plan: { select: { code: true, tier: true, interval: true, currency: true } } } }, _count: { select: { listings: true } } } }); }
- async updateBusinessStatus(id: string, status: BusinessStatus, actorId: string) { return this.prisma.$transaction(async tx => { const current = await tx.business.findUnique({ where: { id }, select: { id: true, status: true } }); if (!current) throw new NotFoundException('Business not found'); const allowed: Record<BusinessStatus, BusinessStatus[]> = { DRAFT: ['PENDING_VERIFICATION'], PENDING_VERIFICATION: ['VERIFIED', 'REJECTED'], VERIFIED: ['SUSPENDED'], REJECTED: ['PENDING_VERIFICATION'], SUSPENDED: ['VERIFIED'] }; if (current.status !== status && !allowed[current.status].includes(status)) throw new BadRequestException('This business verification status transition is not permitted'); if (status === BusinessStatus.VERIFIED) { const active = await tx.businessSubscription.findFirst({ where: { businessId: id, status: 'ACTIVE', startsAt: { lte: new Date() }, endsAt: { gt: new Date() } }, select: { id: true } }); if (!active) throw new BadRequestException('An active business subscription is required before verification'); } const updated = await tx.business.update({ where: { id }, data: { status }, select: { id: true, legalName: true, displayName: true, status: true, updatedAt: true } }); await tx.auditLog.create({ data: { actorId, action: 'BUSINESS_VERIFICATION_STATUS_UPDATED', entityType: 'Business', entityId: id, metadata: { from: current.status, to: status } } }); return updated; }); }
+ async listBusinesses(status?: BusinessStatus) { await expireLapsedSubscriptions(this.prisma); return this.prisma.business.findMany({ ...(status ? { where: { status } } : {}), orderBy: { createdAt: 'desc' }, take: 100, select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { name: true, district: { select: { name: true } }, country: { select: { name: true } } } }, createdAt: true, members: { select: { user: { select: { id: true, email: true } }, role: true } }, subscriptions: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, startsAt: true, endsAt: true, plan: { select: { code: true, tier: true, interval: true, currency: true } } } }, _count: { select: { listings: true } } } }); }
+ async updateBusinessStatus(id: string, status: BusinessStatus, actorId: string) { return this.prisma.$transaction(async tx => { const current = await tx.business.findUnique({ where: { id }, select: { id: true, status: true } }); if (!current) throw new NotFoundException('Business not found'); const allowed: Record<BusinessStatus, BusinessStatus[]> = { DRAFT: ['PENDING_VERIFICATION'], PENDING_VERIFICATION: ['VERIFIED', 'REJECTED'], VERIFIED: ['SUSPENDED'], REJECTED: ['PENDING_VERIFICATION'], SUSPENDED: ['VERIFIED'] }; if (current.status !== status && !allowed[current.status].includes(status)) throw new BadRequestException('This business verification status transition is not permitted'); if (status === BusinessStatus.VERIFIED) { const active = await tx.businessSubscription.findFirst({ where: { businessId: id, ...currentSubscriptionWhere() }, select: { id: true } }); if (!active) throw new BadRequestException('An active subscription is required before verification. Activate it on the Subscriptions page, which also verifies the business.'); } // Rejecting closes the open request; reopening the application restores it.
+  if (status === BusinessStatus.REJECTED) await tx.businessSubscription.updateMany({ where: { businessId: id, status: 'PENDING_REVIEW' }, data: { status: 'CANCELLED' } });
+  if (current.status === BusinessStatus.REJECTED && status === BusinessStatus.PENDING_VERIFICATION) await tx.businessSubscription.updateMany({ where: { businessId: id, status: 'CANCELLED', startsAt: null }, data: { status: 'PENDING_REVIEW' } });
+  const updated = await tx.business.update({ where: { id }, data: { status }, select: { id: true, legalName: true, displayName: true, status: true, updatedAt: true } }); await tx.auditLog.create({ data: { actorId, action: 'BUSINESS_VERIFICATION_STATUS_UPDATED', entityType: 'Business', entityId: id, metadata: { from: current.status, to: status } } }); return updated; }); }
  async activateUser(id: string, actorId: string) { return this.prisma.$transaction(async tx => { const current = await tx.user.findUnique({ where: { id }, select: { id: true, status: true } }); if (!current) throw new NotFoundException('User not found'); const updated = await tx.user.update({ where: { id }, data: { status: AccountStatus.ACTIVE }, select: { id: true, email: true, role: true, status: true } }); await tx.auditLog.create({ data: { actorId, action: 'USER_ACTIVATED', entityType: 'User', entityId: id, metadata: { from: current.status, to: AccountStatus.ACTIVE } } }); return updated; }); }
 
  async listBusinessSubscriptions(status?: 'PENDING_REVIEW' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED') {
+  await expireLapsedSubscriptions(this.prisma);
   return this.prisma.businessSubscription.findMany({
    where: status ? { status } : {},
    orderBy: { createdAt: 'asc' },
@@ -88,6 +93,23 @@ export class AdminService {
    include: { plan: true, business: { select: { id: true, legalName: true, displayName: true, status: true, email: true, phone: true, city: { select: { name: true, district: { select: { name: true } } } }, members: { where: { role: 'OWNER' }, select: { user: { select: { id: true, email: true, status: true } } } } } } },
   }).then(rows => rows.map(row => ({ ...row, plan: { ...row.plan, priceMinor: row.plan.priceMinor?.toString() ?? null } })));
  }
+ /** Gives an existing account control of a business. Website applications arrive without an owner. */
+ async linkBusinessOwner(businessId: string, email: string, actorId: string) {
+  return this.prisma.$transaction(async tx => {
+   const business = await tx.business.findUnique({ where: { id: businessId }, select: { id: true, members: { where: { role: 'OWNER' }, select: { userId: true } } } });
+   if (!business) throw new NotFoundException('Business not found');
+   const user = await tx.user.findUnique({ where: { email: email.trim().toLowerCase() }, select: { id: true, email: true, role: true, status: true } });
+   if (!user) throw new NotFoundException('No account uses that email. Ask the owner to register first.');
+   if (user.role === 'ADMIN') throw new BadRequestException('An administrator account cannot own a business');
+   if (user.status === AccountStatus.SUSPENDED) throw new BadRequestException('That account is suspended');
+   if (business.members.some(member => member.userId !== user.id)) throw new ConflictException('This business already has a different owner');
+   await tx.businessMember.upsert({ where: { businessId_userId: { businessId, userId: user.id } }, create: { businessId, userId: user.id, role: 'OWNER' }, update: { role: 'OWNER' } });
+   await tx.user.update({ where: { id: user.id }, data: { status: AccountStatus.ACTIVE, ...(user.role === 'SUPPORTER' ? { role: 'BUSINESS_OWNER' as const } : {}) } });
+   await tx.auditLog.create({ data: { actorId, action: 'BUSINESS_OWNER_LINKED', entityType: 'Business', entityId: businessId, metadata: { userId: user.id } } });
+   return { businessId, ownerEmail: user.email };
+  });
+ }
+
  private async sendBusinessApprovalEmail(input: {
   business: { id: string; displayName: string; email: string | null; cityName: string; ownerEmail: string | null };
   plan: { name: string; tier: string; interval: string };
@@ -143,32 +165,37 @@ export class AdminService {
    if (current.business.status === BusinessStatus.REJECTED || current.business.status === BusinessStatus.SUSPENDED) {
     throw new BadRequestException('This business is rejected or suspended and cannot be verified through subscription activation');
    }
+   if (current.status === 'CANCELLED') throw new BadRequestException('A cancelled subscription cannot be activated');
    const now = new Date();
    const alreadyActive = current.status === 'ACTIVE' && current.startsAt && current.endsAt && current.startsAt <= now && current.endsAt > now;
    const startsAt = alreadyActive ? current.startsAt! : now;
-   const endsAt = alreadyActive ? current.endsAt! : new Date(now);
+   const endsAt = alreadyActive ? current.endsAt! : addTerm(now, current.plan.interval);
    if (!alreadyActive) {
-    if (current.plan.interval === 'MONTHLY') endsAt.setMonth(endsAt.getMonth() + 1);
-    else endsAt.setFullYear(endsAt.getFullYear() + 1);
+    // Claim the row, so two simultaneous clicks cannot both activate it and send two emails.
+    const claimed = await tx.businessSubscription.updateMany({
+     where: { id, updatedAt: current.updatedAt },
+     data: { status: 'ACTIVE', startsAt, endsAt, activatedBy: actorId, activationNote: note.trim() },
+    });
+    if (claimed.count !== 1) throw new ConflictException('This subscription changed. Refresh and try again.');
    }
-   const updated = alreadyActive ? current : await tx.businessSubscription.update({
-    where: { id },
-    data: { status: 'ACTIVE', startsAt, endsAt, activatedBy: actorId, activationNote: note.trim() },
-   });
    if (current.business.status !== BusinessStatus.VERIFIED) {
     await tx.business.update({ where: { id: current.business.id }, data: { status: BusinessStatus.VERIFIED } });
     await tx.auditLog.create({ data: { actorId, action: 'BUSINESS_AUTO_VERIFIED_ON_SUBSCRIPTION_ACTIVATION', entityType: 'Business', entityId: current.business.id, metadata: { subscriptionId: id, planCode: current.plan.code, reason: 'approved_subscription_activation' } } });
    }
    await tx.auditLog.create({ data: { actorId, action: 'BUSINESS_SUBSCRIPTION_MANUALLY_ACTIVATED', entityType: 'BusinessSubscription', entityId: id, metadata: { businessId: current.business.id, planCode: current.plan.code, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), note: note.trim(), businessAutomaticallyVerified: true } } });
    return {
-    ...updated,
+    ...current,
+    status: 'ACTIVE' as const,
+    alreadyActive: Boolean(alreadyActive),
     business: { id: current.business.id, status: BusinessStatus.VERIFIED, displayName: current.business.displayName, email: current.business.email, cityName: current.business.city.name, ownerEmail: current.business.members[0]?.user.email ?? null },
     plan: { name: current.plan.name, tier: current.plan.tier, interval: current.plan.interval },
     startsAt,
     endsAt,
    };
   });
-  const emailNotification = await this.sendBusinessApprovalEmail({
+  const emailNotification = activation.alreadyActive
+   ? { status: 'skipped' as const, message: 'This subscription was already active, so no new email was sent.' }
+   : await this.sendBusinessApprovalEmail({
    business: activation.business,
    plan: activation.plan,
    startsAt: activation.startsAt,

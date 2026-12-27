@@ -2,6 +2,7 @@ import { ConflictException, ForbiddenException, Injectable, NotFoundException } 
 import { AccountStatus, BusinessStatus, ListingStatus, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBusinessDto, CreateListingDto } from './businesses.dto';
+import { currentSubscriptionWhere } from '../subscriptions/subscription.rules';
 
 @Injectable()
 export class BusinessesService {
@@ -63,7 +64,7 @@ export class BusinessesService {
 
   async submitListing(userId: string, businessId: string, listingId: string) {
     return this.prisma.$transaction(async tx => {
-      const listing = await tx.listing.findFirst({ where: { id: listingId, businessId, business: { status: BusinessStatus.VERIFIED, subscriptions: { some: { status: 'ACTIVE', startsAt: { lte: new Date() }, endsAt: { gt: new Date() } } }, members: { some: { userId, role: 'OWNER' } } } }, select: { id: true, status: true } });
+      const listing = await tx.listing.findFirst({ where: { id: listingId, businessId, business: { status: BusinessStatus.VERIFIED, subscriptions: { some: currentSubscriptionWhere() }, members: { some: { userId, role: 'OWNER' } } } }, select: { id: true, status: true } });
       if (!listing) throw new NotFoundException('Listing not found');
       if (listing.status !== ListingStatus.DRAFT && listing.status !== ListingStatus.PAUSED) throw new ConflictException('Only draft or paused listings can be submitted for review');
       const updated = await tx.listing.update({ where: { id: listingId }, data: { status: ListingStatus.PENDING_REVIEW }, select: { id: true, title: true, status: true, updatedAt: true } });
@@ -86,7 +87,7 @@ export class BusinessesService {
       const business = await tx.business.findFirst({ where: { id: businessId, members: { some: { userId, role: 'OWNER' } } }, select: { id: true, status: true } });
       if (!business) throw new NotFoundException('Business not found');
       if (business.status !== BusinessStatus.VERIFIED) throw new ForbiddenException('Business verification is required before creating listings');
-      const activeSubscription = await tx.businessSubscription.findFirst({ where: { businessId, status: 'ACTIVE', startsAt: { lte: new Date() }, endsAt: { gt: new Date() } }, select: { id: true } });
+      const activeSubscription = await tx.businessSubscription.findFirst({ where: { businessId, ...currentSubscriptionWhere() }, select: { id: true } });
       if (!activeSubscription) throw new ForbiddenException('An active business subscription is required before creating listings');
       const category = await tx.category.findUnique({ where: { id: dto.categoryId }, select: { id: true } });
       if (!category) throw new NotFoundException('Category not found');
@@ -101,7 +102,7 @@ export class BusinessesService {
       const listing = await tx.listing.findFirst({ where: { id: listingId, businessId, business: { members: { some: { userId, role: 'OWNER' } } } }, select: { id: true, business: { select: { status: true } } } });
       if (!listing) throw new NotFoundException('Listing not found');
       if (listing.business.status !== BusinessStatus.VERIFIED) throw new ForbiddenException('Only verified businesses can manage inventory');
-      const activeSubscription = await this.prisma.businessSubscription.findFirst({ where: { businessId, status: 'ACTIVE', startsAt: { lte: new Date() }, endsAt: { gt: new Date() } }, select: { id: true } });
+      const activeSubscription = await tx.businessSubscription.findFirst({ where: { businessId, ...currentSubscriptionWhere() }, select: { id: true } });
       if (!activeSubscription) throw new ForbiddenException('An active business subscription is required to manage inventory');
       const inventory = await tx.listingInventory.upsert({ where: { listingId }, create: { listingId, availableUnits }, update: { availableUnits }, select: { listingId: true, availableUnits: true, updatedAt: true } });
       await tx.auditLog.create({ data: { actorId: userId, action: 'LISTING_INVENTORY_UPDATED', entityType: 'Listing', entityId: listingId, metadata: { availableUnits } } });

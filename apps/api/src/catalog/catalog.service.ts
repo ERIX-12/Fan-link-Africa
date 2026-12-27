@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, ListingStatus, BusinessStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { currentSubscriptionWhere } from '../subscriptions/subscription.rules';
 import { ListingsQueryDto } from './dto/listings-query.dto';
 
 @Injectable()
@@ -36,7 +37,7 @@ export class CatalogService {
 
   async getListing(id: string) {
     const listing = await this.prisma.listing.findFirst({
-      where: { id, status: ListingStatus.PUBLISHED, business: { status: BusinessStatus.VERIFIED, subscriptions: { some: { status: 'ACTIVE', startsAt: { lte: new Date() }, endsAt: { gt: new Date() } } } } },
+      where: { id, status: ListingStatus.PUBLISHED, business: { status: BusinessStatus.VERIFIED, subscriptions: { some: currentSubscriptionWhere() } } },
       select: { id: true, title: true, description: true, currency: true, priceMinor: true, category: { select: { slug: true, name: true } }, business: { select: { displayName: true, email: true, phone: true, city: { select: { name: true, timezone: true, district: { select: { name: true } }, country: { select: { iso2: true, name: true } } } } } }, inventory: { select: { availableUnits: true } } },
     });
     if (!listing) throw new NotFoundException('Published listing not found');
@@ -48,7 +49,7 @@ export class CatalogService {
     const limit = query.limit ?? 20;
     const where: Prisma.ListingWhereInput = {
       status: ListingStatus.PUBLISHED,
-      business: { status: BusinessStatus.VERIFIED, subscriptions: { some: { status: 'ACTIVE', startsAt: { lte: new Date() }, endsAt: { gt: new Date() } } }, ...(query.city || query.district ? { city: { ...(query.city ? { name: { equals: query.city, mode: 'insensitive' } } : {}), ...(query.district ? { district: { name: { equals: query.district, mode: 'insensitive' } } } : {}) } } : {}) },
+      business: { status: BusinessStatus.VERIFIED, subscriptions: { some: currentSubscriptionWhere() }, ...(query.city || query.district ? { city: { ...(query.city ? { name: { equals: query.city, mode: 'insensitive' } } : {}), ...(query.district ? { district: { name: { equals: query.district, mode: 'insensitive' } } } : {}) } } : {}) },
       ...(query.category ? { category: { slug: query.category } } : {}),
       ...(query.q ? { OR: [{ title: { contains: query.q, mode: 'insensitive' } }, { description: { contains: query.q, mode: 'insensitive' } }] } : {}),
     };

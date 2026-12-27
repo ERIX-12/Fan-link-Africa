@@ -66,6 +66,19 @@ export default function Page(){
   }
  }
 
+ async function linkOwner(b:Business){
+  const email=window.prompt('Email of the registered account that owns '+b.displayName,b.email??'')?.trim();
+  if(!email)return;
+  setBusy(b.id);setFeedback(null);
+  try{
+   await readResponse<unknown>(await fetch('/api/admin/businesses/'+b.id+'/owner',{method:'PATCH',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})}));
+   await load();
+   setFeedback({kind:'success',title:'Owner linked',detail:email+' now manages '+b.displayName+'. They must sign in again.'});
+  }catch(e){
+   setFeedback({kind:'error',title:'Owner was not linked',detail:e instanceof Error?e.message:'Please try again.'});
+  }finally{setBusy('');}
+ }
+
  const visible=rows.filter(r=>filter==='ALL'||r.status===filter);
  return <Workspace kind="admin" active="Businesses" eyebrow="PROVIDER GOVERNANCE" title="Business verification" description="Review partner applications and maintain marketplace trust. Subscription activation automatically verifies eligible businesses; this page displays the saved business and subscription states.">
   <Metrics items={[
@@ -84,7 +97,7 @@ export default function Page(){
     {visible.map(b=>{const sub=b.subscriptions[0];return <tr key={b.id}>
      <td><strong>{b.displayName}</strong><small>{b.legalName}</small></td>
      <td>{b.city.name}, {b.city.district?.name??'District not assigned'} District, {b.city.country.name}</td>
-     <td>{b.members.find(m=>m.role==='OWNER')?.user.email??'—'}</td>
+     <td>{b.members.find(m=>m.role==='OWNER')?.user.email??<button disabled={busy===b.id} onClick={()=>linkOwner(b)}>Link owner</button>}</td>
      <td>{sub?<><strong>{sub.status}</strong><small>{sub.plan.tier} · {sub.plan.interval}{sub.endsAt?' · until '+new Date(sub.endsAt).toLocaleDateString():''}</small></>:'No subscription'}</td>
      <td>{b._count.listings}</td>
      <td><strong>{b.status==='VERIFIED'?'VERIFIED ✓':b.status}</strong>{b.status==='VERIFIED'&&sub?.status==='ACTIVE'&&<small>Verified through active subscription</small>}</td>
