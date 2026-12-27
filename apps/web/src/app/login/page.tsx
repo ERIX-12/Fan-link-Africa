@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PasswordInput } from '@/components/password-input';
+import { postAuth, safeNextPath } from '@/lib/auth';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -12,8 +13,10 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [notice, setNotice] = useState('');
+  const [next, setNext] = useState<string | null>(null);
 
   useEffect(() => {
+    setNext(safeNextPath(window.location.search));
     if (new URLSearchParams(window.location.search).get('registered') === '1') {
       setNotice('Your supporter account has been created. Sign in to continue.');
     }
@@ -24,17 +27,9 @@ export default function LoginPage() {
     setBusy(true);
     setMessage('');
     try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(', ') : data.message ?? 'Unable to sign in');
-      const requested = new URLSearchParams(window.location.search).get('next');
-      const safeNext = requested && requested.startsWith('/') && !requested.startsWith('//') && !['/login', '/register'].includes(requested) ? requested : null;
-      router.push(data.user.role === 'ADMIN' ? '/admin' : data.user.role.startsWith('BUSINESS_') ? '/business/portal' : safeNext ?? '/dashboard');
+      const data = await postAuth<{ user: { role: string } }>('login', { email: email.trim(), password });
+      const { role } = data.user;
+      router.push(role === 'ADMIN' ? '/admin' : role.startsWith('BUSINESS_') ? '/business/portal' : next ?? '/dashboard');
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Sign in failed');
     } finally {
@@ -42,8 +37,7 @@ export default function LoginPage() {
     }
   }
 
-  const requestedNext = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') : null;
-  const registerHref = requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? '/register?next=' + encodeURIComponent(requestedNext) : '/register';
+  const registerHref = next ? '/register?next=' + encodeURIComponent(next) : '/register';
 
   return (
     <main className="auth-layout">

@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PasswordInput } from '@/components/password-input';
+import { normalizePhone, postAuth, safeNextPath } from '@/lib/auth';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -13,22 +14,17 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [next, setNext] = useState<string | null>(null);
+
+  useEffect(() => setNext(safeNextPath(window.location.search)), []);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setMessage('');
     try {
-      const response = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fullName: name, email, phone: phone || undefined, password }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(', ') : data.message ?? 'Registration failed');
-      const requested = new URLSearchParams(window.location.search).get('next');
-      const safeNext = requested && requested.startsWith('/') && !requested.startsWith('//') && !['/login', '/register'].includes(requested) ? requested : null;
-      router.push('/login?registered=1' + (safeNext ? '&next=' + encodeURIComponent(safeNext) : ''));
+      await postAuth('register', { fullName: name.trim(), email: email.trim(), phone: normalizePhone(phone), password });
+      router.push('/login?registered=1' + (next ? '&next=' + encodeURIComponent(next) : ''));
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Registration failed');
     } finally {
@@ -36,8 +32,7 @@ export default function RegisterPage() {
     }
   }
 
-  const requestedNext = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') : null;
-  const loginHref = requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? '/login?next=' + encodeURIComponent(requestedNext) : '/login';
+  const loginHref = next ? '/login?next=' + encodeURIComponent(next) : '/login';
 
   return (
     <main className="auth-layout">
@@ -49,11 +44,11 @@ export default function RegisterPage() {
         <form onSubmit={submit}>
           <label>Full name<input required minLength={2} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" /></label>
           <label>Email address<input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" /></label>
-          <label>Phone number <span className="optional">(optional, international format)</span><input type="tel" placeholder="+2567…" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" /></label>
+          <label>Phone number <span className="optional">(optional)</span><input type="tel" placeholder="07… or +2567…" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" /></label>
           <label>Password<PasswordInput value={password} onChange={setPassword} minLength={10} autoComplete="new-password" /><small>At least 10 characters.</small></label>
           <button className="primary-button" disabled={busy}>{busy ? 'Creating account…' : 'Create account →'}</button>
         </form>
-        {message && <p className="form-message" role="status">{message}</p>}
+        {message && <p className="form-error" role="alert">{message}</p>}
         <p className="auth-switch">Already registered? <Link href={loginHref}>Sign in</Link></p>
         <Link className="back-link" href="/">← Back to home</Link>
       </section>

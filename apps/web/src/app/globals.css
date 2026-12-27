@@ -93,3 +93,4 @@
 .whatsapp-support:focus-visible{outline:3px solid #b9f36a;outline-offset:4px}
 .whatsapp-support svg{width:23px;height:23px;flex:0 0 23px}
 @media(max-width:560px){.whatsapp-support{right:14px;bottom:14px;padding:12px 15px;font-size:11px}.whatsapp-support svg{width:21px;height:21px;flex-basis:21px}}
+@media(max-width:600px){.auth-layout{padding-bottom:96px}}
